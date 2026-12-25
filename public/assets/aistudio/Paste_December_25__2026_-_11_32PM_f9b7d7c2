@@ -1,0 +1,2648 @@
+import React, { useState, useEffect, useMemo, useRef, Component } from 'react';
+import {
+  Home,
+  Smartphone,
+  TrendingUp,
+  Wallet,
+  FileText,
+  CreditCard,
+  Calendar,
+  MessageSquare,
+  CheckSquare,
+  LayoutGrid,
+  Bell,
+  Search,
+  Sun,
+  Moon,
+  Eye,
+  EyeOff,
+  Lock,
+  Unlock,
+  RefreshCw,
+  Download,
+  Upload,
+  Copy,
+  Send,
+  Plus,
+  Trash2,
+  Star,
+  Sliders,
+  ShieldCheck,
+  Sparkles,
+  X,
+  Check,
+  ArrowUpRight,
+  ArrowDownRight,
+  Bot,
+  Printer,
+  Clock,
+  Play,
+  Pause,
+  RotateCcw,
+  Users,
+  Vibrate,
+  Type,
+  Palette,
+  ExternalLink,
+  Calculator,
+  Coins,
+  BellRing,
+  Flame,
+  Settings,
+  Layers,
+  Menu
+} from 'lucide-react';
+
+// ============================================================================
+// ۱. ErrorBoundary در سطح ریشه با پیام فارسی و بازنشانی حافظه نسخه ۱۲
+// ============================================================================
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'خطای غیرمنتظره رخ داد' };
+  }
+  componentDidCatch(error, info) {
+    console.error('ErrorBoundary v12:', error, info);
+  }
+  handleReset = () => {
+    try {
+      localStorage.removeItem('hamrah_v12_data');
+    } catch {
+      // ignore
+    }
+    window.location.reload();
+  };
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-7 text-center space-y-4 shadow-2xl">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h1 className="text-lg font-extrabold">خطایی در اجرای برنامه رخ داد</h1>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              برای بازیابی سریع می‌توانید حافظه محلی نسخه ۱۲ را بازنشانی کنید.
+            </p>
+            <div className="p-2.5 rounded-xl bg-slate-950 text-rose-300 text-[11px] font-mono break-all" dir="ltr">
+              {this.state.message}
+            </div>
+            <button
+              onClick={this.handleReset}
+              className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              بازنشانی حافظه
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// ============================================================================
+// ۲. ثابت‌ها، تم‌ها و توابع کمکی
+// ============================================================================
+const STORAGE_KEY = 'hamrah_v12_data';
+
+const ACCENTS = {
+  indigo: {
+    name: 'نیلی مدرن',
+    btn: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+    soft: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
+    gradient: 'from-indigo-600 to-violet-600',
+    hex: '#4f46e5',
+    hex2: '#7c3aed'
+  },
+  emerald: {
+    name: 'زمردی',
+    btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+    soft: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    gradient: 'from-emerald-600 to-teal-600',
+    hex: '#059669',
+    hex2: '#0d9488'
+  },
+  amber: {
+    name: 'طلایی لوکس',
+    btn: 'bg-amber-600 hover:bg-amber-700 text-white',
+    soft: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    gradient: 'from-amber-500 to-orange-600',
+    hex: '#d97706',
+    hex2: '#ea580c'
+  },
+  rose: {
+    name: 'یاقوتی',
+    btn: 'bg-rose-600 hover:bg-rose-700 text-white',
+    soft: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+    gradient: 'from-rose-600 to-pink-600',
+    hex: '#e11d48',
+    hex2: '#db2777'
+  }
+};
+
+const DEFAULT_MARKET_ITEMS = [
+  { id: 'usd', name: 'دلار آزاد', symbol: 'USD', category: 'ارز', unit: 'تومان', price: 291700, change: 1.24, spark: [286000, 287500, 288900, 290100, 291000, 291700] },
+  { id: 'usdt', name: 'تتر (USDT)', symbol: 'USDT', category: 'ارز', unit: 'تومان', price: 291200, change: 1.15, spark: [285800, 287100, 288200, 289600, 290500, 291200] },
+  { id: 'eur', name: 'یورو', symbol: 'EUR', category: 'ارز', unit: 'تومان', price: 318400, change: 0.92, spark: [314000, 315200, 316100, 317000, 317800, 318400] },
+  { id: 'gbp', name: 'پوند انگلیس', symbol: 'GBP', category: 'ارز', unit: 'تومان', price: 374500, change: 1.05, spark: [369000, 370500, 371800, 372900, 373800, 374500] },
+  { id: 'aed', name: 'درهم امارات', symbol: 'AED', category: 'ارز', unit: 'تومان', price: 79450, change: 1.18, spark: [78100, 78400, 78700, 79000, 79250, 79450] },
+  { id: 'try', name: 'لیر ترکیه', symbol: 'TRY', category: 'ارز', unit: 'تومان', price: 8250, change: -0.35, spark: [8310, 8300, 8290, 8280, 8265, 8250] },
+  { id: 'gold18', name: 'طلای ۱۸ عیار', symbol: 'G18', category: 'طلا', unit: 'تومان', price: 25680000, change: 1.86, spark: [25050000, 25180000, 25300000, 25420000, 25550000, 25680000] },
+  { id: 'gold24', name: 'طلای ۲۴ عیار', symbol: 'G24', category: 'طلا', unit: 'تومان', price: 34240000, change: 1.86, spark: [33400000, 33600000, 33780000, 33950000, 34100000, 34240000] },
+  { id: 'abshode', name: 'مثقال آبشده', symbol: 'ABSH', category: 'طلا', unit: 'تومان', price: 111250000, change: 1.79, spark: [108800000, 109400000, 109900000, 110400000, 110850000, 111250000] },
+  { id: 'emami', name: 'سکه امامی', symbol: 'EMAMI', category: 'سکه', unit: 'تومان', price: 274500000, change: 2.12, spark: [267000000, 268500000, 270100000, 271800000, 273200000, 274500000] },
+  { id: 'bahar', name: 'سکه بهار آزادی', symbol: 'BAHAR', category: 'سکه', unit: 'تومان', price: 261000000, change: 1.65, spark: [255500000, 256800000, 257900000, 259100000, 260200000, 261000000] },
+  { id: 'nim', name: 'نیم‌سکه', symbol: 'NIM', category: 'سکه', unit: 'تومان', price: 148500000, change: 1.45, spark: [145500000, 146200000, 146900000, 147500000, 148000000, 148500000] },
+  { id: 'rob', name: 'ربع‌سکه', symbol: 'ROB', category: 'سکه', unit: 'تومان', price: 89500000, change: 1.32, spark: [87800000, 88200000, 88600000, 88900000, 89200000, 89500000] },
+  { id: 'gerami', name: 'سکه گرمی', symbol: 'GRM', category: 'سکه', unit: 'تومان', price: 44800000, change: 0.95, spark: [44100000, 44250000, 44400000, 44550000, 44700000, 44800000] },
+  { id: 'silver', name: 'نقره ۹۹۹ (گرم)', symbol: 'XAG', category: 'نقره', unit: 'تومان', price: 365000, change: 1.42, spark: [357000, 359000, 360500, 362000, 363800, 365000] },
+  { id: 'ounce', name: 'انس جهانی طلا', symbol: 'XAU', category: 'جهانی', unit: 'دلار', price: 3637, change: 0.94, spark: [3588, 3598, 3609, 3618, 3628, 3637] },
+  { id: 'btc', name: 'بیت‌کوین', symbol: 'BTC', category: 'کریپتو', unit: 'دلار', price: 96450, change: 2.15, spark: [93800, 94400, 95000, 95500, 96000, 96450] }
+];
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'داشبورد', icon: Home },
+  { id: 'mobile', label: 'اپ اندروید و آیفون', icon: Smartphone, badge: 'جدید' },
+  { id: 'market', label: 'بازار و طلافروشی', icon: TrendingUp },
+  { id: 'widget', label: 'ویجت گوشی', icon: Layers },
+  { id: 'finance', label: 'مالی و دنگ‌شمار', icon: Wallet },
+  { id: 'checks', label: 'چک‌یار و پیامک', icon: CreditCard },
+  { id: 'installments', label: 'اقساط و یادآوری', icon: Calendar },
+  { id: 'invoice', label: 'فاکتورساز رسمی', icon: FileText },
+  { id: 'comms', label: 'مرکز ارتباطات', icon: MessageSquare },
+  { id: 'productivity', label: 'بهره‌وری و ابزارها', icon: CheckSquare }
+];
+
+const DEFAULT_DATA = {
+  theme: 'dark',
+  accent: 'indigo',
+  privacyMode: false,
+  security: { pinEnabled: false, pinCode: '' },
+  mobilePrefs: {
+    osStyle: 'auto', // auto | ios | android
+    amoled: false,
+    haptic: true,
+    fontSize: 'md' // sm | md | lg
+  },
+  marketItems: DEFAULT_MARKET_ITEMS,
+  pinnedLiveIds: ['usd', 'gold18'],
+  autoRefreshSec: 60,
+  priceAlerts: [
+    { id: 'pa1', assetId: 'usd', condition: 'above', target: 300000, triggered: false },
+    { id: 'pa2', assetId: 'gold18', condition: 'above', target: 26500000, triggered: false }
+  ],
+  transactions: [
+    { id: 'tx1', title: 'واریز حقوق و پروژه', amount: 45000000, type: 'income', category: 'درآمد', date: '۱۴۰۵/۱۰/۰۱' },
+    { id: 'tx2', title: 'خرید خواربار و منزل', amount: 6800000, type: 'expense', category: 'خوراک', date: '۱۴۰۵/۱۰/۰۳' },
+    { id: 'tx3', title: 'قبض و اینترنت', amount: 1450000, type: 'expense', category: 'قبوض', date: '۱۴۰۵/۱۰/۰۴' }
+  ],
+  monthlyBudget: 25000000,
+  portfolio: [
+    { id: 'pf1', assetId: 'usd', amount: 350 },
+    { id: 'pf2', assetId: 'gold18', amount: 6.5 },
+    { id: 'pf3', assetId: 'emami', amount: 1 }
+  ],
+  splitGroups: [
+    {
+      id: 'sg1',
+      name: 'سفر شمال',
+      members: ['علی', 'سارا', 'مهدی'],
+      expenses: [
+        { id: 'se1', title: 'اجاره ویلا', amount: 9000000, paidBy: 'علی' },
+        { id: 'se2', title: 'شام و خرید', amount: 3000000, paidBy: 'سارا' }
+      ]
+    }
+  ],
+  checks: [
+    { id: 'ch1', sayadiId: '4051928374651029', title: 'اجاره دفتر', amount: 18000000, type: 'payable', dueDate: '۱۴۰۵/۱۰/۱۵', status: 'pending', bank: 'ملت' },
+    { id: 'ch2', sayadiId: '4059812736459901', title: 'تسویه پروژه وب', amount: 32000000, type: 'receivable', dueDate: '۱۴۰۵/۱۰/۲۰', status: 'pending', bank: 'سامان' }
+  ],
+  bankCards: [
+    { id: 'bc1', bank: 'بلوبانک', last4: '4821', balance: 28400000, color: 'from-sky-500 to-blue-700' },
+    { id: 'bc2', bank: 'بانک ملت', last4: '9104', balance: 15200000, color: 'from-rose-600 to-red-800' }
+  ],
+  installments: [
+    { id: 'in1', title: 'وام خرید کالا', amount: 4200000, totalCount: 12, paidCount: 5, nextDue: '۱۴۰۵/۱۰/۱۸' },
+    { id: 'in2', title: 'قسط گوشی موبایل', amount: 3100000, totalCount: 10, paidCount: 7, nextDue: '۱۴۰۵/۱۰/۲۵' }
+  ],
+  reminders: [
+    { id: 'rm1', title: 'تمدید بیمه شخص ثالث', date: '۱۴۰۵/۱۰/۱۲', time: '۱۰:۰۰', repeat: 'سالانه', done: false },
+    { id: 'rm2', title: 'ارسال گزارش ماهانه', date: '۱۴۰۵/۱۰/۱۰', time: '۱۸:۰۰', repeat: 'ماهانه', done: false }
+  ],
+  invoices: [
+    { id: 'inv1', number: '۱۴۰۵-۱۰۱', customer: 'شرکت نوین‌پرداز', date: '۱۴۰۵/۱۰/۰۴', total: 18500000, status: 'پرداخت‌شده', items: [{ title: 'طراحی رابط کاربری', qty: 1, price: 18500000 }] }
+  ],
+  contacts: [
+    { id: 'c1', name: 'مهدی کریمی', category: 'کاری', phone: '09123456789', email: 'mahdi@example.com', telegram: '@mahdi_k', rubika: '@mahdi_k', eitaa: '@mahdi_work', bale: '@mahdi_bale' },
+    { id: 'c2', name: 'سارا احمدی', category: 'شخصی', phone: '09351112233', email: 'sara@example.com', telegram: '@sara_a', rubika: '', eitaa: '@sara_a', bale: '@sara_bale' }
+  ],
+  templates: [
+    { id: 'tpl1', title: 'هماهنگی جلسه', body: 'سلام وقت بخیر، جهت هماهنگی جلسه فردا ساعت ۱۰ صبح پیام دادم.' },
+    { id: 'tpl2', title: 'ارسال شماره کارت', body: 'سلام و احترام، لطفاً مبلغ را به کارت بلوبانک به شماره 6219-8619-xxxx-4821 واریز بفرمایید.' }
+  ],
+  tasks: [
+    { id: 't1', title: 'بررسی نرخ طلا و دلار صبح', category: 'مالی', priority: 'بالا', done: false },
+    { id: 't2', title: 'نصب وب‌اپلیکیشن روی گوشی', category: 'شخصی', priority: 'متوسط', done: false },
+    { id: 't3', title: 'مطالعه ۲۰ دقیقه کتاب', category: 'مطالعه', priority: 'پایین', done: true }
+  ],
+  notes: [
+    { id: 'n1', title: 'ایده نسخه موبایل', content: 'از بخش اپ اندروید و آیفون می‌توانم آیکون اختصاصی بسازم و روی صفحه اصلی گوشی نصب کنم.', pinned: true, color: 'indigo' }
+  ],
+  habits: [
+    { id: 'hb1', title: 'ورزش روزانه (۲۰ دقیقه)', streak: 6, doneToday: true },
+    { id: 'hb2', title: 'ثبت هزینه‌های روزانه', streak: 12, doneToday: false }
+  ],
+  pomodoroSessions: 2
+};
+
+const toEnDigits = (s) =>
+  String(s || '')
+    .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+const toFaNum = (n) => {
+  const num = Number(n);
+  if (Number.isNaN(num)) return '۰';
+  return num.toLocaleString('fa-IR');
+};
+
+const formatFaTime = (d) =>
+  new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(d);
+
+const formatFaDate = (d) =>
+  new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+
+function copyTextSafe(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+  } catch {
+    // ignore
+  }
+  document.body.removeChild(ta);
+}
+
+function downloadFile(filename, content, mime = 'application/json;charset=utf-8') {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function playBeep() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.14);
+      osc.stop(ctx.currentTime + i * 0.14 + 0.5);
+    });
+  } catch {
+    // ignore
+  }
+}
+
+// تبدیل عدد به حروف فارسی برای فاکتورساز رسمی
+function numberToPersianWords(num) {
+  const n = Math.floor(Math.abs(Number(num) || 0));
+  if (n === 0) return 'صفر';
+  const ones = ['', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه'];
+  const teens = ['ده', 'یازده', 'دوازده', 'سیزده', 'چهارده', 'پانزده', 'شانزده', 'هفده', 'هجده', 'نوزده'];
+  const tens = ['', '', 'بیست', 'سی', 'چهل', 'پنجاه', 'شصت', 'هفتاد', 'هشتاد', 'نود'];
+  const hundreds = ['', 'صد', 'دویست', 'سیصد', 'چهارصد', 'پانصد', 'ششصد', 'هفتصد', 'هشتصد', 'نهصد'];
+  const scales = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون'];
+  const chunkToWords = (c) => {
+    const parts = [];
+    const h = Math.floor(c / 100);
+    const rem = c % 100;
+    if (h) parts.push(hundreds[h]);
+    if (rem >= 10 && rem < 20) parts.push(teens[rem - 10]);
+    else {
+      const t = Math.floor(rem / 10);
+      const o = rem % 10;
+      if (t) parts.push(tens[t]);
+      if (o) parts.push(ones[o]);
+    }
+    return parts.join(' و ');
+  };
+  const chunks = [];
+  let temp = n;
+  while (temp > 0) {
+    chunks.push(temp % 1000);
+    temp = Math.floor(temp / 1000);
+  }
+  return chunks
+    .map((c, idx) => (c ? `${chunkToWords(c)}${scales[idx] ? ' ' + scales[idx] : ''}` : ''))
+    .filter(Boolean)
+    .reverse()
+    .join(' و ');
+}
+
+function loadSafeState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_DATA;
+    const p = JSON.parse(raw);
+    return {
+      ...DEFAULT_DATA,
+      ...p,
+      mobilePrefs: { ...DEFAULT_DATA.mobilePrefs, ...(p.mobilePrefs || {}) },
+      security: { ...DEFAULT_DATA.security, ...(p.security || {}) },
+      marketItems: Array.isArray(p.marketItems) && p.marketItems.length >= 10 ? p.marketItems : DEFAULT_MARKET_ITEMS,
+      pinnedLiveIds: Array.isArray(p.pinnedLiveIds) && p.pinnedLiveIds.length ? p.pinnedLiveIds.slice(0, 3) : ['usd', 'gold18'],
+      autoRefreshSec: [0, 10, 30, 60].includes(Number(p.autoRefreshSec)) ? Number(p.autoRefreshSec) : 60
+    };
+  } catch {
+    return DEFAULT_DATA;
+  }
+}
+
+function detectDevice() {
+  if (typeof navigator === 'undefined') return { os: 'desktop', label: 'دسکتاپ', isMobile: false };
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return { os: 'ios', label: 'آیفون (iOS)', isMobile: true };
+  if (/Android/i.test(ua)) return { os: 'android', label: 'اندروید (Android)', isMobile: true };
+  return { os: 'desktop', label: 'دسکتاپ (ویندوز / مک)', isMobile: false };
+}
+
+// نمودار کوچک Sparkline
+function Sparkline({ data = [], positive = true }) {
+  if (!Array.isArray(data) || data.length < 2) return null;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const w = 68;
+  const h = 24;
+  const pts = data
+    .map((v, i) => `${(i / (data.length - 1)) * w},${h - ((v - min) / range) * (h - 4) - 2}`)
+    .join(' ');
+  return (
+    <svg width={w} height={h} className="shrink-0 overflow-visible">
+      <polyline fill="none" stroke={positive ? '#10b981' : '#f43f5e'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={pts} />
+    </svg>
+  );
+}
+
+// ============================================================================
+// ۳. کامپوننت اصلی برنامه (نسخه ۱۲ — اندروید و آیفون)
+// ============================================================================
+function HamrahApp() {
+  const [data, setData] = useState(loadSafeState);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [liveTime, setLiveTime] = useState(() => formatFaTime(new Date()));
+  const [liveDate, setLiveDate] = useState(() => formatFaDate(new Date()));
+  const [toast, setToast] = useState(null);
+  const [unlocked, setUnlocked] = useState(() => !loadSafeState().security.pinEnabled);
+  const [pinEntry, setPinEntry] = useState('');
+
+  // وضعیت‌های سراسری هدر و مودال‌ها
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('local');
+  const [lastUpdated, setLastUpdated] = useState(() => formatFaTime(new Date()));
+  const [liveModalOpen, setLiveModalOpen] = useState(false);
+  const [liveModalCat, setLiveModalCat] = useState('همه');
+  const [priceFlash, setPriceFlash] = useState({});
+  const [countdownSec, setCountdownSec] = useState(() => loadSafeState().autoRefreshSec || 60);
+  const [quickUsdInput, setQuickUsdInput] = useState('');
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantMessages, setAssistantMessages] = useState([
+    { role: 'bot', text: 'سلام! من دستیار هوشمند نسخه ۱۲ هستم. یکی از گزارش‌های سریع زیر را انتخاب کنید یا درباره وضعیت مالی، طلا و کارهایتان بپرسید.' }
+  ]);
+
+  // وضعیت‌های تب اپ اندروید و آیفون
+  const deviceInfo = useMemo(() => detectDevice(), []);
+  const [mobileGuideTab, setMobileGuideTab] = useState(deviceInfo.os === 'android' ? 'android' : 'ios');
+  const [previewPhoneOS, setPreviewPhoneOS] = useState(deviceInfo.os === 'android' ? 'android' : 'ios');
+  const [iconBadgeText, setIconBadgeText] = useState('همراه');
+  const [iconAccent, setIconAccent] = useState('indigo');
+  const iconCanvasRef = useRef(null);
+
+  // وضعیت‌های تب بازار و طلافروشی
+  const [marketSub, setMarketSub] = useState('board'); // board | gold | fx | alerts
+  const [marketCat, setMarketCat] = useState('همه');
+  const [goldMode, setGoldMode] = useState('buy'); // buy | sell | exchange
+  const [goldWeight, setGoldWeight] = useState('5');
+  const [goldKarat, setGoldKarat] = useState('18');
+  const [goldWageType, setGoldWageType] = useState('percent');
+  const [goldWage, setGoldWage] = useState('12');
+  const [goldProfit, setGoldProfit] = useState('7');
+  const [goldStone, setGoldStone] = useState('0');
+  const [goldTaxBasis, setGoldTaxBasis] = useState('union'); // union | total | fixed
+  const [goldTaxPct, setGoldTaxPct] = useState('9');
+  const [goldTaxFixed, setGoldTaxFixed] = useState('0');
+  const [sellKarat, setSellKarat] = useState('750');
+  const [sellCutPct, setSellCutPct] = useState('1.5');
+  const [oldWeight, setOldWeight] = useState('4');
+  const [fxAmount, setFxAmount] = useState('100');
+  const [fxSpread, setFxSpread] = useState('1500');
+  const [fxFeePct, setFxFeePct] = useState('0.5');
+  const [alertAsset, setAlertAsset] = useState('usd');
+  const [alertCond, setAlertCond] = useState('above');
+  const [alertTarget, setAlertTarget] = useState('');
+
+  // وضعیت‌های ویجت گوشی
+  const [widgetSize, setWidgetSize] = useState('4x2');
+  const [widgetTheme, setWidgetTheme] = useState('glass');
+  const [floatingWidget, setFloatingWidget] = useState(false);
+  const [standbyOpen, setStandbyOpen] = useState(false);
+
+  // وضعیت‌های مالی و دنگ‌شمار
+  const [financeSub, setFinanceSub] = useState('tx'); // tx | portfolio | split
+  const [txTitle, setTxTitle] = useState('');
+  const [txAmount, setTxAmount] = useState('');
+  const [txType, setTxType] = useState('expense');
+  const [txCat, setTxCat] = useState('خوراک');
+  const [pfAsset, setPfAsset] = useState('usd');
+  const [pfAmount, setPfAmount] = useState('');
+  const [splitTitle, setSplitTitle] = useState('');
+  const [splitAmount, setSplitAmount] = useState('');
+  const [splitPayer, setSplitPayer] = useState('علی');
+
+  // وضعیت‌های چک‌یار و پیامک بانکی
+  const [checkTitle, setCheckTitle] = useState('');
+  const [checkAmount, setCheckAmount] = useState('');
+  const [checkDue, setCheckDue] = useState('۱۴۰۵/۱۰/۲۸');
+  const [checkType, setCheckType] = useState('payable');
+  const [checkSayadi, setCheckSayadi] = useState('');
+  const [smsText, setSmsText] = useState('');
+
+  // وضعیت‌های اقساط و یادآوری
+  const [loanTitle, setLoanTitle] = useState('');
+  const [loanAmount, setLoanAmount] = useState('');
+  const [loanTotal, setLoanTotal] = useState('12');
+  const [remTitle, setRemTitle] = useState('');
+  const [remDate, setRemDate] = useState('۱۴۰۵/۱۰/۲۰');
+
+  // وضعیت‌های فاکتورساز رسمی
+  const [invCustomer, setInvCustomer] = useState('مشتری گرامی');
+  const [invTaxPct, setInvTaxPct] = useState('9');
+  const [invItems, setInvItems] = useState([{ title: 'خدمات طراحی و مشاوره', qty: 1, price: 12000000 }]);
+
+  // وضعیت‌های مرکز ارتباطات
+  const [commPlatform, setCommPlatform] = useState('whatsapp');
+  const [commTarget, setCommTarget] = useState('09123456789');
+  const [commMsg, setCommMsg] = useState('');
+
+  // وضعیت‌های بهره‌وری و پومودورو
+  const [taskInput, setTaskInput] = useState('');
+  const [noteTitle, setNoteTitle] = useState('');
+  const [noteBody, setNoteBody] = useState('');
+  const [pomoSec, setPomoSec] = useState(25 * 60);
+  const [pomoRun, setPomoRun] = useState(false);
+  const [newPin, setNewPin] = useState('');
+
+  const accent = ACCENTS[data.accent] || ACCENTS.indigo;
+  const prefs = data.mobilePrefs || DEFAULT_DATA.mobilePrefs;
+
+  const hapticTap = () => {
+    if (prefs.haptic && typeof navigator !== 'undefined' && navigator.vibrate) {
+      try {
+        navigator.vibrate(15);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type, id: Date.now() });
+    setTimeout(() => setToast((t) => (t && t.msg === msg ? null : t)), 3000);
+  };
+
+  // تزریق فونت وزیرمتن
+  useEffect(() => {
+    if (!document.getElementById('vazirmatn-font')) {
+      const link = document.createElement('link');
+      link.id = 'vazirmatn-font';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800;900&display=swap';
+      document.head.appendChild(link);
+    }
+  }, []);
+
+  // ذخیره خودکار در localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // ignore
+    }
+  }, [data]);
+
+  // اعمال تم تاریک/روشن
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', data.theme === 'dark');
+  }, [data.theme]);
+
+  // ساعت زنده
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const now = new Date();
+      setLiveTime(formatFaTime(now));
+      setLiveDate(formatFaDate(now));
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  // کلیدهای میانبر Ctrl+K و Escape
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setNotifOpen(false);
+        setLiveModalOpen(false);
+        setMoreSheetOpen(false);
+        setStandbyOpen(false);
+        setAssistantOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // تایمر پومودورو
+  useEffect(() => {
+    if (!pomoRun) return;
+    const iv = setInterval(() => {
+      setPomoSec((s) => {
+        if (s <= 1) {
+          setPomoRun(false);
+          playBeep();
+          setData((p) => ({ ...p, pomodoroSessions: (p.pomodoroSessions || 0) + 1 }));
+          showToast('جلسه تمرکز پومودورو با موفقیت تمام شد!');
+          return 25 * 60;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [pomoRun]);
+
+  // نقشه‌برداری بازار
+  const marketMap = useMemo(() => {
+    const map = {};
+    (data.marketItems || []).forEach((m) => {
+      map[m.id] = m;
+    });
+    return map;
+  }, [data.marketItems]);
+
+  const usdPrice = marketMap.usd?.price || 291700;
+  const gold18Price = marketMap.gold18?.price || 25680000;
+
+  // تابع مخفی‌سازی مبالغ در حالت حریم خصوصی
+  const maskMoney = (val, suffix = ' تومان') => (data.privacyMode ? '••••••' : `${toFaNum(Math.round(val || 0))}${suffix}`);
+
+  // همگام‌سازی آنلاین نرخ ارز (موتور زنده + فالبک هوشمند)
+  const triggerPriceFlash = (flashes) => {
+    if (!Object.keys(flashes).length) return;
+    setPriceFlash(flashes);
+    setTimeout(() => setPriceFlash({}), 1200);
+  };
+
+  const syncLivePrices = async (silent = false) => {
+    if (isSyncing) return;
+    setIsSyncing(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const [binRes, fxRes, nobRes] = await Promise.allSettled([
+        fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT', { signal: controller.signal }).then((r) => (r.ok ? r.json() : null)),
+        fetch('https://open.er-api.com/v6/latest/USD', { signal: controller.signal }).then((r) => (r.ok ? r.json() : null)),
+        fetch('https://api.nobitex.ir/v2/orderbook/USDTIRT', { signal: controller.signal }).then((r) => (r.ok ? r.json() : null))
+      ]);
+      const btcLive = binRes.status === 'fulfilled' && binRes.value?.price ? Math.round(Number(binRes.value.price)) : 0;
+      const fx = fxRes.status === 'fulfilled' ? fxRes.value : null;
+      const nob = nobRes.status === 'fulfilled' ? nobRes.value : null;
+      const gotOnline = Boolean(btcLive || fx?.rates || (nob?.lastTradePrice && Number(nob.lastTradePrice) > 100000));
+      const flashes = {};
+
+      setData((prev) => {
+        const curUsd = prev.marketItems.find((x) => x.id === 'usd')?.price || 291700;
+        let usdAnchor = curUsd;
+        let usdtLive = null;
+        if (nob?.lastTradePrice && Number(nob.lastTradePrice) > 100000) {
+          usdtLive = Math.round(Number(nob.lastTradePrice) / 10);
+          usdAnchor = Math.round(usdtLive * 1.0017);
+        } else if (!gotOnline) {
+          const drift = (Math.random() - 0.48) * 0.0025;
+          usdAnchor = Math.max(10000, Math.round(curUsd * (1 + drift)));
+        }
+        const rates = fx?.rates || null;
+        const usdRatio = curUsd > 0 ? usdAnchor / curUsd : 1;
+
+        const nextItems = prev.marketItems.map((item) => {
+          let nextPrice = item.price;
+          if (item.id === 'usdt' && usdtLive) nextPrice = usdtLive;
+          else if (item.id === 'usd') nextPrice = usdAnchor;
+          else if (item.id === 'eur' && rates?.EUR) nextPrice = Math.round(usdAnchor / rates.EUR);
+          else if (item.id === 'gbp' && rates?.GBP) nextPrice = Math.round(usdAnchor / rates.GBP);
+          else if (item.id === 'aed' && rates?.AED) nextPrice = Math.round(usdAnchor / rates.AED);
+          else if (item.id === 'try' && rates?.TRY) nextPrice = Math.round(usdAnchor / rates.TRY);
+          else if (item.id === 'btc' && btcLive > 0) nextPrice = btcLive;
+          else if (!gotOnline) {
+            const localDrift = (Math.random() - 0.48) * 0.003;
+            nextPrice = Math.max(100, Math.round(item.price * usdRatio * (1 + localDrift)));
+          }
+          if (nextPrice !== item.price) {
+            flashes[item.id] = nextPrice > item.price ? 'up' : 'down';
+            const deltaPct = item.price > 0 ? Number((((nextPrice - item.price) / item.price) * 100).toFixed(2)) : item.change;
+            return {
+              ...item,
+              price: nextPrice,
+              change: Number((item.change + deltaPct).toFixed(2)),
+              spark: [...(item.spark || []).slice(-5), nextPrice]
+            };
+          }
+          return item;
+        });
+        return { ...prev, marketItems: nextItems };
+      });
+
+      triggerPriceFlash(flashes);
+      setSyncStatus(gotOnline ? 'online' : 'local');
+      setLastUpdated(formatFaTime(new Date()));
+      setCountdownSec(data.autoRefreshSec || 0);
+      if (!silent) showToast(gotOnline ? 'نرخ‌های زنده آنلاین بروزرسانی شد' : 'نرخ‌های زنده کالیبره و بروزرسانی شد');
+    } catch {
+      setSyncStatus('local');
+    } finally {
+      clearTimeout(timer);
+      setIsSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    syncLivePrices(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!data.autoRefreshSec) {
+      setCountdownSec(0);
+      return;
+    }
+    setCountdownSec(data.autoRefreshSec);
+    const iv = setInterval(() => {
+      setCountdownSec((prev) => {
+        if (prev <= 1) {
+          syncLivePrices(true);
+          return data.autoRefreshSec;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.autoRefreshSec]);
+
+  const calibrateMarketByUsd = () => {
+    const newUsd = Number(toEnDigits(quickUsdInput).replace(/[,،\s]/g, ''));
+    if (!newUsd || newUsd < 10000) return showToast('نرخ معتبر دلار وارد کنید', 'error');
+    const ratio = usdPrice > 0 ? newUsd / usdPrice : 1;
+    const flashes = {};
+    setData((prev) => ({
+      ...prev,
+      marketItems: prev.marketItems.map((item) => {
+        if (item.unit !== 'تومان') return item;
+        const nextPrice = item.id === 'usd' ? Math.round(newUsd) : Math.round(item.price * ratio);
+        if (nextPrice !== item.price) flashes[item.id] = nextPrice > item.price ? 'up' : 'down';
+        return { ...item, price: nextPrice, spark: [...(item.spark || []).slice(-5), nextPrice] };
+      })
+    }));
+    triggerPriceFlash(flashes);
+    setLastUpdated(formatFaTime(new Date()));
+    setQuickUsdInput('');
+    showToast(`کل بازار با دلار ${toFaNum(newUsd)} تومان همگام‌سازی شد`);
+  };
+
+  const togglePinLiveItem = (id) => {
+    hapticTap();
+    setData((prev) => {
+      const cur = Array.isArray(prev.pinnedLiveIds) ? prev.pinnedLiveIds : ['usd', 'gold18'];
+      if (cur.includes(id)) {
+        if (cur.length <= 1) {
+          showToast('حداقل ۱ ارز باید سنجاق بماند', 'error');
+          return prev;
+        }
+        return { ...prev, pinnedLiveIds: cur.filter((x) => x !== id) };
+      }
+      if (cur.length >= 3) {
+        showToast('حداکثر ۳ ارز قابل سنجاق است', 'error');
+        return prev;
+      }
+      return { ...prev, pinnedLiveIds: [...cur, id] };
+    });
+  };
+
+  const buildLiveBoardText = () => {
+    const lines = (data.marketItems || [])
+      .slice(0, 14)
+      .map((m) => `• ${m.name}: ${toFaNum(m.price)} ${m.unit} (${m.change >= 0 ? '+' : ''}${m.change}%)`)
+      .join('\n');
+    return `📊 لیست قیمت زنده بازار (${liveDate} - ساعت ${lastUpdated})\n\n${lines}\n\n— همراه هوشمند پرو v12`;
+  };
+
+  const sendToComms = (text) => {
+    hapticTap();
+    setCommMsg(text);
+    setActiveTab('comms');
+    showToast('متن به مرکز ارتباطات منتقل شد');
+  };
+
+  // رسم زنده آیکون 512x512 روی Canvas در تب اپ موبایل
+  useEffect(() => {
+    if (activeTab !== 'mobile') return;
+    const canvas = iconCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = 512;
+    canvas.width = size;
+    canvas.height = size;
+    const ac = ACCENTS[iconAccent] || ACCENTS.indigo;
+
+    // پس‌زمینه گرادیان با گوشه‌های گرد
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, ac.hex);
+    grad.addColorStop(1, ac.hex2);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, size, size, 112);
+    ctx.fill();
+
+    // هاله نوری
+    const rad = ctx.createRadialGradient(size * 0.3, size * 0.25, 20, size * 0.3, size * 0.25, 260);
+    rad.addColorStop(0, 'rgba(255,255,255,0.28)');
+    rad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, size, size);
+
+    // کادر شیشه‌ای داخلی
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(42, 42, size - 84, size - 84, 84);
+    ctx.stroke();
+
+    // متن اصلی
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 118px Vazirmatn, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(iconBadgeText || 'همراه', size / 2, size / 2 - 22);
+
+    // زیرعنوان PRO v12
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '700 40px sans-serif';
+    ctx.fillText('PRO v12', size / 2, size / 2 + 95);
+  }, [activeTab, iconAccent, iconBadgeText]);
+
+  const downloadAppIconPng = () => {
+    hapticTap();
+    const canvas = iconCanvasRef.current;
+    if (!canvas) return;
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hamrah-pro-icon-512.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('آیکون 512×512 با فرمت PNG دانلود شد');
+  };
+
+  // دانلود فایل‌های PWA و Capacitor
+  const downloadManifestJson = () => {
+    hapticTap();
+    const manifest = {
+      name: 'همراه هوشمند پرو',
+      short_name: 'همراه پرو',
+      description: 'داشبورد هوشمند قیمت زنده ارز و طلا، طلافروشی، مدیریت مالی و چک‌یار',
+      lang: 'fa',
+      dir: 'rtl',
+      start_url: '/',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#020617',
+      theme_color: accent.hex,
+      icons: [
+        { src: '/hamrah-pro-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ],
+      shortcuts: [
+        { name: 'قیمت زنده بازار', url: '/?tab=market' },
+        { name: 'محاسبه‌گر طلافروشی', url: '/?tab=market' },
+        { name: 'ثبت هزینه سریع', url: '/?tab=finance' }
+      ]
+    };
+    downloadFile('manifest.json', JSON.stringify(manifest, null, 2));
+    showToast('فایل manifest.json دانلود شد');
+  };
+
+  const downloadServiceWorkerJs = () => {
+    hapticTap();
+    const sw = `const CACHE_NAME = 'hamrah-pro-v12';
+const ASSETS = ['/', '/index.html', '/manifest.json'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
+});
+self.addEventListener('fetch', (e) => {
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});`;
+    downloadFile('sw.js', sw, 'application/javascript;charset=utf-8');
+    showToast('فایل Service Worker (sw.js) دانلود شد');
+  };
+
+  const downloadCapacitorConfig = () => {
+    hapticTap();
+    const cap = {
+      appId: 'ir.hamrah.hoshmand.pro',
+      appName: 'همراه هوشمند پرو',
+      webDir: 'dist',
+      server: { androidScheme: 'https' }
+    };
+    downloadFile('capacitor.config.json', JSON.stringify(cap, null, 2));
+    showToast('فایل capacitor.config.json دانلود شد');
+  };
+
+  // دانلود ویجت مستقل اندروید
+  const downloadAndroidWidgetHtml = () => {
+    hapticTap();
+    const rows = (data.marketItems || [])
+      .slice(0, 6)
+      .map((m) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08)"><span>${m.name}</span><strong>${toFaNum(m.price)} ${m.unit}</strong></div>`)
+      .join('');
+    const html = `<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ویجت همراه هوشمند</title></head><body style="margin:0;background:#020617;color:#f8fafc;font-family:tahoma,sans-serif;padding:14px"><div style="background:#0f172a;border:1px solid #1e293b;border-radius:18px;padding:14px"><div style="font-weight:bold;margin-bottom:8px;color:#34d399">● قیمت زنده بازار — همراه پرو</div>${rows}</div></body></html>`;
+    downloadFile('hamrah-live-widget.html', html, 'text/html;charset=utf-8');
+    showToast('فایل ویجت اندروید دانلود شد');
+  };
+
+  // محاسبات مالی و آمار داشبورد
+  const financeStats = useMemo(() => {
+    const income = (data.transactions || []).filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const expense = (data.transactions || []).filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const portfolioVal = (data.portfolio || []).reduce((s, p) => {
+      const m = marketMap[p.assetId];
+      if (!m) return s;
+      const unitToman = m.unit === 'دلار' ? m.price * usdPrice : m.price;
+      return s + unitToman * Number(p.amount || 0);
+    }, 0);
+    return { income, expense, balance: income - expense, portfolioVal };
+  }, [data.transactions, data.portfolio, marketMap, usdPrice]);
+
+  const productivityScore = useMemo(() => {
+    const tTotal = (data.tasks || []).length || 1;
+    const tDone = (data.tasks || []).filter((t) => t.done).length;
+    const hTotal = (data.habits || []).length || 1;
+    const hDone = (data.habits || []).filter((h) => h.doneToday).length;
+    const budgetOk = financeStats.expense <= (data.monthlyBudget || 1) ? 25 : 10;
+    return Math.min(100, Math.round((tDone / tTotal) * 40 + (hDone / hTotal) * 35 + budgetOk));
+  }, [data.tasks, data.habits, financeStats.expense, data.monthlyBudget]);
+
+  // محاسبات ماشین‌حساب طلافروشی با مالیات دلخواه کاربر
+  const goldCalc = useMemo(() => {
+    const w = parseFloat(toEnDigits(goldWeight)) || 0;
+    const baseGram = goldKarat === '24' ? (marketMap.gold24?.price || gold18Price * 1.333) : goldKarat === '21' ? gold18Price * (21 / 18) : gold18Price;
+    const rawGold = w * baseGram;
+    const wageVal = goldKarat === 'used' ? 0 : goldWageType === 'percent' ? rawGold * ((parseFloat(toEnDigits(goldWage)) || 0) / 100) : w * (parseFloat(toEnDigits(goldWage)) || 0);
+    const profitVal = (rawGold + wageVal) * ((parseFloat(toEnDigits(goldProfit)) || 0) / 100);
+    const stoneVal = parseFloat(toEnDigits(goldStone)) || 0;
+    let taxVal = 0;
+    const taxP = parseFloat(toEnDigits(goldTaxPct)) || 0;
+    if (goldTaxBasis === 'union') taxVal = (wageVal + profitVal) * (taxP / 100);
+    else if (goldTaxBasis === 'total') taxVal = (rawGold + wageVal + profitVal + stoneVal) * (taxP / 100);
+    else taxVal = parseFloat(toEnDigits(goldTaxFixed)) || 0;
+    const total = rawGold + wageVal + profitVal + stoneVal + taxVal;
+
+    // فروش طلا
+    const sellPrice = w * gold18Price * (Number(sellKarat) / 750) * (1 - (parseFloat(toEnDigits(sellCutPct)) || 0) / 100);
+    // معاوضه
+    const oldVal = (parseFloat(toEnDigits(oldWeight)) || 0) * gold18Price * (740 / 750);
+    const exchangeDiff = total - oldVal;
+
+    return { rawGold, wageVal, profitVal, stoneVal, taxVal, total, sellPrice, oldVal, exchangeDiff };
+  }, [goldWeight, goldKarat, gold18Price, marketMap, goldWageType, goldWage, goldProfit, goldStone, goldTaxBasis, goldTaxPct, goldTaxFixed, sellKarat, sellCutPct, oldWeight]);
+
+  // تحلیل‌گر پیامک بانکی
+  const parseBankSms = (raw) => {
+    const text = toEnDigits(raw);
+    const isDeposit = /واریز|افزایش|بستانکار|\+/.test(text);
+    const isWithdraw = /برداشت|خرید|انتقال|کسر|بدهکار|-/.test(text);
+    const isRial = /ریال|IRR/i.test(text);
+    const nums = (text.match(/\d[\d,]{3,}/g) || []).map((n) => Number(n.replace(/,/g, '')));
+    if (!nums.length) return showToast('مبلغی در پیامک شناسایی نشد', 'error');
+    const amount = isRial ? Math.round(nums[0] / 10) : nums[0];
+    const bankMatch = text.match(/ملت|ملی|بلو|سامان|پاسارگاد|تجارت|صادرات|سپه/);
+    const bankName = bankMatch ? bankMatch[0] : 'بانکی';
+    const type = isDeposit && !isWithdraw ? 'income' : 'expense';
+    setData((prev) => ({
+      ...prev,
+      transactions: [
+        { id: 'sms_' + Date.now(), title: `پیامک ${bankName} (${type === 'income' ? 'واریز' : 'برداشت'})`, amount, type, category: 'بانکی', date: 'امروز' },
+        ...prev.transactions
+      ]
+    }));
+    showToast(`تراکنش ${type === 'income' ? 'واریز' : 'برداشت'} ${toFaNum(amount)} تومان در مالی ثبت شد`);
+    setSmsText('');
+  };
+
+  // کلاس‌های پویا بر اساس تنظیمات موبایل (AMOLED، سبک iOS/Android و اندازه فونت)
+  const rootBg = data.theme === 'dark' ? (prefs.amoled ? 'bg-black text-slate-100' : 'bg-slate-950 text-slate-100') : 'bg-slate-50 text-slate-900';
+  const cardCls = `${prefs.osStyle === 'ios' ? 'rounded-[26px] backdrop-blur-xl' : prefs.osStyle === 'android' ? 'rounded-2xl shadow-md' : 'rounded-3xl'} ${
+    data.theme === 'dark'
+      ? prefs.amoled
+        ? 'bg-zinc-950 border border-zinc-800/90'
+        : 'bg-slate-900/90 border border-slate-800'
+      : 'bg-white border border-slate-200/80'
+  }`;
+  const fontScaleCls = prefs.fontSize === 'sm' ? 'text-[13px]' : prefs.fontSize === 'lg' ? 'text-[16px]' : 'text-[14px]';
+
+  // صفحه قفل PIN
+  if (!unlocked) {
+    return (
+      <div dir="rtl" className={`min-h-screen flex items-center justify-center p-6 ${rootBg}`} style={{ fontFamily: 'Vazirmatn, sans-serif' }}>
+        <div className={`max-w-xs w-full p-7 text-center space-y-5 shadow-2xl ${cardCls}`}>
+          <div className={`w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr ${accent.gradient} text-white flex items-center justify-center`}>
+            <Lock className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="font-extrabold text-base">همراه هوشمند پرو قفل است</h1>
+            <p className="text-xs text-slate-500 mt-1">رمز ۴ رقمی خود را وارد کنید</p>
+          </div>
+          <input
+            type="password"
+            maxLength={4}
+            dir="ltr"
+            value={pinEntry}
+            onChange={(e) => {
+              const v = e.target.value;
+              setPinEntry(v);
+              if (v === data.security.pinCode) {
+                setUnlocked(true);
+                setPinEntry('');
+              }
+            }}
+            placeholder="••••"
+            className="w-full text-center tracking-[0.6em] text-2xl font-extrabold py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 outline-none"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // اعلان‌های هوشمند
+  const smartNotifications = [
+    ...(data.checks || []).filter((c) => c.status === 'pending').map((c) => ({ id: c.id, text: `چک صیادی «${c.title}» (${c.dueDate})`, tab: 'checks' })),
+    ...(data.installments || []).filter((i) => i.paidCount < i.totalCount).map((i) => ({ id: i.id, text: `قسط «${i.title}» سررسید ${i.nextDue}`, tab: 'installments' })),
+    ...(data.tasks || []).filter((t) => !t.done).slice(0, 2).map((t) => ({ id: t.id, text: `کار در انتظار: ${t.title}`, tab: 'productivity' }))
+  ];
+
+  return (
+    <div dir="rtl" className={`min-h-screen flex flex-col md:flex-row transition-colors duration-300 ${rootBg} ${fontScaleCls}`} style={{ fontFamily: 'Vazirmatn, sans-serif' }}>
+      {/* ==================== سایدبار دسکتاپ ==================== */}
+      <aside className={`hidden md:flex md:flex-col w-64 shrink-0 sticky top-0 h-screen p-4 justify-between border-l ${data.theme === 'dark' ? (prefs.amoled ? 'bg-black border-zinc-800' : 'bg-slate-900/90 border-slate-800') : 'bg-white border-slate-200'}`}>
+        <div className="space-y-4 overflow-y-auto">
+          <div className="flex items-center gap-2.5 px-2">
+            <div className={`w-10 h-10 rounded-2xl bg-gradient-to-tr ${accent.gradient} text-white flex items-center justify-center shadow-lg`}>
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="font-extrabold text-sm truncate">همراه هوشمند</h1>
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${accent.soft}`}>v12</span>
+              </div>
+              <p className="text-[11px] text-slate-500 truncate">نسخه اندروید و آیفون</p>
+            </div>
+          </div>
+
+          <nav className="space-y-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    hapticTap();
+                    setActiveTab(item.id);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all min-h-[44px] ${
+                    active ? `${accent.btn} shadow-md` : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                  {item.badge && !active && (
+                    <span className="mr-auto text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-500 font-extrabold">{item.badge}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <button
+          onClick={() => setCmdOpen(true)}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs text-slate-500 hover:text-indigo-500 transition-colors"
+        >
+          <span className="flex items-center gap-2">
+            <Search className="w-3.5 h-3.5" />
+            جستجوی سریع
+          </span>
+          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900">Ctrl+K</kbd>
+        </button>
+      </aside>
+
+      {/* ==================== بخش اصلی ==================== */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* هدر بالا با دکمه محوری «قیمت زنده» */}
+        <header className={`sticky top-0 z-20 backdrop-blur-xl border-b px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 ${data.theme === 'dark' ? (prefs.amoled ? 'bg-black/90 border-zinc-800' : 'bg-slate-900/85 border-slate-800') : 'bg-white/85 border-slate-200'}`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={() => {
+                hapticTap();
+                setLiveModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all min-h-[40px]"
+            >
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+              </span>
+              <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">قیمت زنده</span>
+              <div className="hidden sm:flex items-center gap-1.5 border-r border-emerald-500/25 pr-2">
+                {(data.pinnedLiveIds || ['usd', 'gold18']).map((pid) => {
+                  const item = marketMap[pid];
+                  if (!item) return null;
+                  const fl = priceFlash[pid];
+                  return (
+                    <span
+                      key={pid}
+                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-lg transition-colors duration-300 ${
+                        fl === 'up' ? 'bg-emerald-500 text-white' : fl === 'down' ? 'bg-rose-500 text-white' : 'bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100'
+                      }`}
+                    >
+                      {item.symbol}: {toFaNum(item.price)}
+                    </span>
+                  );
+                })}
+              </div>
+            </button>
+
+            <button
+              onClick={() => {
+                hapticTap();
+                syncLivePrices(false);
+              }}
+              title="بروزرسانی فوری"
+              className="p-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 min-h-[40px] min-w-[40px] flex items-center justify-center"
+            >
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <span className="hidden lg:inline text-xs font-bold text-slate-500 tabular-nums" dir="ltr">
+              {liveTime}
+            </span>
+
+            <button
+              onClick={() => {
+                hapticTap();
+                setData((p) => ({ ...p, privacyMode: !p.privacyMode }));
+              }}
+              title="حالت حریم خصوصی"
+              className={`p-2 rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center ${data.privacyMode ? 'bg-amber-500/20 text-amber-500' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}
+            >
+              {data.privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+
+            <button
+              onClick={() => {
+                hapticTap();
+                setNotifOpen((o) => !o);
+              }}
+              className="relative p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 min-h-[40px] min-w-[40px] flex items-center justify-center"
+            >
+              <Bell className="w-4 h-4" />
+              {smartNotifications.length > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />}
+            </button>
+
+            <button
+              onClick={() => {
+                hapticTap();
+                setData((p) => ({ ...p, theme: p.theme === 'dark' ? 'light' : 'dark' }));
+              }}
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-amber-500 min-h-[40px] min-w-[40px] flex items-center justify-center"
+            >
+              {data.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            </button>
+          </div>
+        </header>
+
+        {/* محتوای تب‌ها */}
+        <main className="flex-1 p-3.5 sm:p-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto space-y-5">
+          {/* ==================== ۱. داشبورد ==================== */}
+          {activeTab === 'dashboard' && (
+            <div className="space-y-5">
+              {/* بنر هوشمند نصب روی اندروید و آیفون */}
+              <div className={`p-5 bg-gradient-to-l ${accent.gradient} text-white rounded-3xl shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/20">نسخه ۱۲ موبایل</span>
+                    <span className="text-xs opacity-90">{liveDate}</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold">همراه هوشمند روی {deviceInfo.label}</h2>
+                  <p className="text-xs sm:text-sm text-white/85">
+                    آیکون اختصاصی بسازید، فایل‌های نصب PWA و APK اندروید/آیفون را دانلود کنید و مثل یک اپ بومی اجرا کنید.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    hapticTap();
+                    setActiveTab('mobile');
+                  }}
+                  className="px-5 py-3 rounded-2xl bg-white text-slate-900 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 shadow-lg min-h-[44px]"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  مرکز نصب اندروید و آیفون
+                </button>
+              </div>
+
+              {/* نوار نرخ زنده سریع */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {['usd', 'gold18', 'emami', 'btc'].map((id) => {
+                  const m = marketMap[id];
+                  if (!m) return null;
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => setLiveModalOpen(true)}
+                      className={`p-4 text-right transition-transform hover:-translate-y-0.5 ${cardCls}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500">{m.name}</span>
+                        <span className={`text-[11px] font-extrabold ${m.change >= 0 ? 'text-emerald-500' : 'text-rose-500'}`} dir="ltr">
+                          {m.change >= 0 ? '+' : ''}
+                          {m.change}%
+                        </span>
+                      </div>
+                      <p className="text-base sm:text-lg font-extrabold mt-1.5">
+                        {toFaNum(m.price)} <span className="text-[10px] font-normal text-slate-400">{m.unit}</span>
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* کارت‌های KPI + نمره بهره‌وری */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className={`lg:col-span-2 p-5 grid grid-cols-2 gap-3 ${cardCls}`}>
+                  <div className="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60">
+                    <span className="text-xs text-slate-500">تراز مالی ماه</span>
+                    <p className="text-base sm:text-lg font-extrabold text-emerald-500 mt-1">{maskMoney(financeStats.balance)}</p>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60">
+                    <span className="text-xs text-slate-500">ارزش پرتفوی زنده</span>
+                    <p className="text-base sm:text-lg font-extrabold text-indigo-500 mt-1">{maskMoney(financeStats.portfolioVal)}</p>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60">
+                    <span className="text-xs text-slate-500">چک‌های در انتظار</span>
+                    <p className="text-base sm:text-lg font-extrabold mt-1">{toFaNum((data.checks || []).filter((c) => c.status === 'pending').length)} فقره</p>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60">
+                    <span className="text-xs text-slate-500">اقساط فعال</span>
+                    <p className="text-base sm:text-lg font-extrabold mt-1">{toFaNum((data.installments || []).length)} وام</p>
+                  </div>
+                </div>
+
+                <div className={`p-5 flex items-center justify-between gap-4 ${cardCls}`}>
+                  <div>
+                    <h3 className="font-extrabold text-sm">نمره هوشمند بهره‌وری</h3>
+                    <p className="text-xs text-slate-500 mt-1">بر اساس کارها، عادت‌ها و بودجه</p>
+                    <button onClick={() => setActiveTab('productivity')} className={`mt-3 px-3 py-1.5 rounded-xl text-xs font-bold ${accent.soft}`}>
+                      مدیریت کارها ←
+                    </button>
+                  </div>
+                  <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
+                    <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                      <circle cx="40" cy="40" r="32" stroke="currentColor" strokeWidth="7" fill="none" className="text-slate-200 dark:text-slate-800" />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="32"
+                        stroke={accent.hex}
+                        strokeWidth="7"
+                        fill="none"
+                        strokeLinecap="round"
+                        strokeDasharray={201}
+                        strokeDashoffset={201 - (201 * productivityScore) / 100}
+                      />
+                    </svg>
+                    <span className="absolute font-extrabold text-base">{toFaNum(productivityScore)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== ۲. ماژول جدید: اپ اندروید و آیفون ==================== */}
+          {activeTab === 'mobile' && (
+            <div className="space-y-5">
+              {/* کارت تشخیص دستگاه و وضعیت PWA */}
+              <div className={`p-5 flex flex-wrap items-center justify-between gap-4 ${cardCls}`}>
+                <div className="flex items-center gap-3">
+                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${accent.gradient} text-white flex items-center justify-center`}>
+                    <Smartphone className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="font-extrabold text-base">مرکز ساخت و نصب اپلیکیشن اندروید و آیفون</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      دستگاه شناسایی‌شده: <strong className="text-indigo-500">{deviceInfo.label}</strong> • آماده نصب PWA و تبدیل به APK / iOS
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-500 text-xs font-extrabold">● آنلاین و آماده خروجی</span>
+                </div>
+              </div>
+
+              {/* ردیف میانی: پیش‌نمایش زنده قاب آیفون/اندروید + سازنده آیکون 512x512 */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                {/* پیش‌نمایش تعاملی قاب گوشی */}
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-extrabold text-sm">پیش‌نمایش زنده روی صفحه گوشی</h3>
+                    <div className="flex gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                      <button
+                        onClick={() => setPreviewPhoneOS('ios')}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold ${previewPhoneOS === 'ios' ? accent.btn : 'text-slate-500'}`}
+                      >
+                        آیفون (iOS)
+                      </button>
+                      <button
+                        onClick={() => setPreviewPhoneOS('android')}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold ${previewPhoneOS === 'android' ? accent.btn : 'text-slate-500'}`}
+                      >
+                        اندروید
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* قاب گوشی */}
+                  <div className="flex justify-center py-2">
+                    <div className={`w-64 h-[410px] bg-slate-950 text-white p-3.5 flex flex-col justify-between border-[6px] border-slate-800 shadow-2xl relative ${previewPhoneOS === 'ios' ? 'rounded-[42px]' : 'rounded-[28px]'}`}>
+                      {/* ناچ آیفون یا پانچ‌هول اندروید */}
+                      <div className="flex items-center justify-between text-[10px] px-2 pt-0.5">
+                        <span dir="ltr">{liveTime.slice(0, 5)}</span>
+                        {previewPhoneOS === 'ios' ? (
+                          <div className="w-20 h-4 bg-black rounded-full border border-slate-800" />
+                        ) : (
+                          <div className="w-3 h-3 bg-black rounded-full border border-slate-800" />
+                        )}
+                        <span>5G 100%</span>
+                      </div>
+
+                      {/* ویجت نرخ زنده داخل گوشی */}
+                      <div className="space-y-2.5 my-auto">
+                        <div className={`p-3 rounded-2xl bg-gradient-to-tr ${ACCENTS[iconAccent].gradient} shadow-lg`}>
+                          <div className="flex items-center justify-between text-[10px] opacity-90">
+                            <span>● قیمت زنده</span>
+                            <span>همراه پرو</span>
+                          </div>
+                          <div className="mt-2 space-y-1">
+                            <div className="flex justify-between text-xs font-extrabold">
+                              <span>دلار آزاد</span>
+                              <span>{toFaNum(usdPrice)}</span>
+                            </div>
+                            <div className="flex justify-between text-xs font-extrabold">
+                              <span>طلای ۱۸</span>
+                              <span>{toFaNum(gold18Price)}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* آیکون اپ روی صفحه اصلی */}
+                        <div className="grid grid-cols-4 gap-2 pt-2 text-center">
+                          <div className="flex flex-col items-center gap-1">
+                            <div className={`w-11 h-11 rounded-2xl bg-gradient-to-tr ${ACCENTS[iconAccent].gradient} flex items-center justify-center font-extrabold text-[10px] shadow-md`}>
+                              {iconBadgeText.slice(0, 5)}
+                            </div>
+                            <span className="text-[9px] text-slate-300 truncate w-full">همراه پرو</span>
+                          </div>
+                          {['پیام‌ها', 'تقویم', 'مالی'].map((lbl) => (
+                            <div key={lbl} className="flex flex-col items-center gap-1 opacity-55">
+                              <div className="w-11 h-11 rounded-2xl bg-slate-800" />
+                              <span className="text-[9px] text-slate-400">{lbl}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* نوار پایین گوشی */}
+                      <div className="flex justify-center pb-1">
+                        {previewPhoneOS === 'ios' ? (
+                          <div className="w-24 h-1 rounded-full bg-white/60" />
+                        ) : (
+                          <div className="flex items-center gap-8 text-slate-500 text-[10px]">
+                            <span>◁</span>
+                            <span>◯</span>
+                            <span>▢</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* سازنده آیکون اختصاصی 512x512 + کیت خروجی فایل‌ها */}
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <h3 className="font-extrabold text-sm">سازنده آیکون اختصاصی اپ (512×512 PNG)</h3>
+                  <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <canvas ref={iconCanvasRef} className="w-28 h-28 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700 shrink-0" />
+                    <div className="flex-1 w-full space-y-3">
+                      <input
+                        type="text"
+                        maxLength={8}
+                        value={iconBadgeText}
+                        onChange={(e) => setIconBadgeText(e.target.value)}
+                        placeholder="متن روی آیکون"
+                        className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold outline-none"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        {Object.entries(ACCENTS).map(([k, v]) => (
+                          <button
+                            key={k}
+                            onClick={() => setIconAccent(k)}
+                            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold ${iconAccent === k ? v.btn : 'bg-slate-100 dark:bg-slate-800'}`}
+                          >
+                            {v.name}
+                          </button>
+                        ))}
+                      </div>
+                      <button onClick={downloadAppIconPng} className={`w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${accent.btn}`}>
+                        <Download className="w-4 h-4" />
+                        دانلود آیکون 512×512 (PNG)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* کیت خروجی یک‌کلیکی PWA و Capacitor */}
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <h4 className="font-extrabold text-xs text-slate-500">کیت خروجی یک‌کلیکی PWA و اندروید/آیفون</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <button onClick={downloadManifestJson} className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <Download className="w-3.5 h-3.5 text-indigo-500" />
+                        manifest.json
+                      </button>
+                      <button onClick={downloadServiceWorkerJs} className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <Download className="w-3.5 h-3.5 text-emerald-500" />
+                        sw.js (آفلاین)
+                      </button>
+                      <button onClick={downloadCapacitorConfig} className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <Download className="w-3.5 h-3.5 text-amber-500" />
+                        capacitor.config
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => {
+                        copyTextSafe('npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios && npx cap init && npx cap add android && npx cap add ios && npm run build && npx cap sync');
+                        showToast('دستورات ساخت APK و iOS در VS Code کپی شد');
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-emerald-400 text-[11px] font-mono flex items-center justify-center gap-2"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      کپی دستورات ترمینال Capacitor برای ساخت APK / iOS
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* راهنمای تصویری نصب و تنظیمات موبایل */}
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <div className="flex flex-wrap gap-2 bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-2xl">
+                  {[
+                    { id: 'ios', label: 'نصب روی آیفون (iOS)' },
+                    { id: 'android', label: 'نصب روی اندروید (APK / PWA)' },
+                    { id: 'settings', label: 'تنظیمات بومی موبایل' }
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => {
+                        hapticTap();
+                        setMobileGuideTab(t.id);
+                      }}
+                      className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all min-h-[42px] ${mobileGuideTab === t.id ? accent.btn : 'text-slate-500'}`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {mobileGuideTab === 'ios' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                    {[
+                      { step: '۱', title: 'باز کردن در Safari', desc: 'لینک منتشرشده برنامه را در مرورگر سافاری آیفون باز کنید.' },
+                      { step: '۲', title: 'لمس دکمه Share', desc: 'آیکون مربع با فلش رو به بالا در پایین صفحه سافاری را بزنید.' },
+                      { step: '۳', title: 'Add to Home Screen', desc: 'گزینه افزودن به صفحه اصلی را انتخاب و نام «همراه پرو» را تایید کنید.' },
+                      { step: '۴', title: 'اجرای تمام‌صفحه', desc: 'آیکون برنامه کنار اپ‌های آیفون شما می‌آید و بدون نوار مرورگر اجرا می‌شود.' }
+                    ].map((s) => (
+                      <div key={s.step} className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-1.5">
+                        <span className={`inline-flex w-7 h-7 rounded-xl items-center justify-center font-extrabold ${accent.soft}`}>{s.step}</span>
+                        <h4 className="font-extrabold">{s.title}</h4>
+                        <p className="text-slate-500 leading-relaxed">{s.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {mobileGuideTab === 'android' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-2">
+                      <h4 className="font-extrabold text-sm text-emerald-500">روش سریع ۱۰ ثانیه‌ای (Chrome PWA)</h4>
+                      <p className="text-slate-500 leading-relaxed">
+                        ۱. لینک برنامه را در مرورگر Chrome باز کنید.<br />
+                        ۲. روی سه نقطه بالای صفحه بزنید و گزینه <strong>Install App</strong> یا <strong>Add to Home screen</strong> را انتخاب کنید.<br />
+                        ۳. فایل <code>manifest.json</code> و <code>sw.js</code> را از بالا دانلود کنید تا حالت آفلاین نیز فعال شود.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-2">
+                      <h4 className="font-extrabold text-sm text-indigo-500">ساخت فایل نصبی APK واقعی (Capacitor / VS Code)</h4>
+                      <p className="text-slate-500 leading-relaxed">
+                        ۱. فایل <code>capacitor.config.json</code> و آیکون PNG را از بالا دانلود کنید.<br />
+                        ۲. دستورات ترمینال Capacitor را در پوشه پروژه VS Code اجرا کنید.<br />
+                        ۳. با دستور <code>npx cap open android</code> در Android Studio خروجی <strong>APK</strong> بگیرید.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {mobileGuideTab === 'settings' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-2">
+                      <span className="font-extrabold flex items-center gap-1.5"><Palette className="w-4 h-4 text-indigo-500" /> سبک رابط کاربری</span>
+                      <div className="flex flex-col gap-1.5">
+                        {[
+                          { id: 'auto', label: 'خودکار (مدرن)' },
+                          { id: 'ios', label: 'سبک آیفون (iOS Glass)' },
+                          { id: 'android', label: 'سبک اندروید (Material)' }
+                        ].map((o) => (
+                          <button
+                            key={o.id}
+                            onClick={() => setData((p) => ({ ...p, mobilePrefs: { ...p.mobilePrefs, osStyle: o.id } }))}
+                            className={`py-2 px-3 rounded-xl font-bold text-right ${prefs.osStyle === o.id ? accent.btn : 'bg-white dark:bg-slate-900'}`}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-2">
+                      <span className="font-extrabold flex items-center gap-1.5"><Type className="w-4 h-4 text-emerald-500" /> اندازه فونت موبایل</span>
+                      <div className="flex flex-col gap-1.5">
+                        {[
+                          { id: 'sm', label: 'کوچک (فشرده)' },
+                          { id: 'md', label: 'استاندارد' },
+                          { id: 'lg', label: 'بزرگ (خوانایی بالا)' }
+                        ].map((f) => (
+                          <button
+                            key={f.id}
+                            onClick={() => setData((p) => ({ ...p, mobilePrefs: { ...p.mobilePrefs, fontSize: f.id } }))}
+                            className={`py-2 px-3 rounded-xl font-bold text-right ${prefs.fontSize === f.id ? accent.btn : 'bg-white dark:bg-slate-900'}`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-3">
+                      <span className="font-extrabold flex items-center gap-1.5"><Vibrate className="w-4 h-4 text-amber-500" /> حسگر و باتری</span>
+                      <button
+                        onClick={() => {
+                          setData((p) => ({ ...p, mobilePrefs: { ...p.mobilePrefs, haptic: !p.mobilePrefs.haptic } }));
+                          hapticTap();
+                        }}
+                        className={`w-full py-2.5 px-3 rounded-xl font-bold flex items-center justify-between ${prefs.haptic ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white dark:bg-slate-900'}`}
+                      >
+                        <span>لرزش لمسی (Haptic)</span>
+                        <span>{prefs.haptic ? 'روشن' : 'خاموش'}</span>
+                      </button>
+                      <button
+                        onClick={() => setData((p) => ({ ...p, theme: 'dark', mobilePrefs: { ...p.mobilePrefs, amoled: !p.mobilePrefs.amoled } }))}
+                        className={`w-full py-2.5 px-3 rounded-xl font-bold flex items-center justify-between ${prefs.amoled ? 'bg-zinc-900 text-white border border-zinc-700' : 'bg-white dark:bg-slate-900'}`}
+                      >
+                        <span>حالت مشکی AMOLED</span>
+                        <span>{prefs.amoled ? 'فعال' : 'غیرفعال'}</span>
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 space-y-2">
+                      <span className="font-extrabold flex items-center gap-1.5"><Settings className="w-4 h-4 text-rose-500" /> رنگ اصلی برنامه</span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {Object.entries(ACCENTS).map(([k, v]) => (
+                          <button
+                            key={k}
+                            onClick={() => setData((p) => ({ ...p, accent: k }))}
+                            className={`py-2 rounded-xl font-bold ${data.accent === k ? v.btn : 'bg-white dark:bg-slate-900'}`}
+                          >
+                            {v.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== ۳. بازار و ماشین‌حساب طلافروشی ==================== */}
+          {activeTab === 'market' && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'board', label: 'تابلوی بازار زنده' },
+                  { id: 'gold', label: 'ماشین‌حساب طلافروشی (مالیات دلخواه)' },
+                  { id: 'fx', label: 'صرافی دلار و ارز' },
+                  { id: 'alerts', label: 'هشدارگر قیمت' }
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setMarketSub(t.id)}
+                    className={`px-4 py-2.5 rounded-2xl text-xs font-extrabold min-h-[42px] ${marketSub === t.id ? accent.btn : cardCls}`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {marketSub === 'board' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {['همه', 'ارز', 'طلا', 'سکه', 'نقره', 'کریپتو'].map((c) => (
+                      <button key={c} onClick={() => setMarketCat(c)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${marketCat === c ? accent.btn : 'bg-slate-200/70 dark:bg-slate-800'}`}>
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {data.marketItems
+                      .filter((m) => marketCat === 'همه' || m.category === marketCat)
+                      .map((m) => (
+                        <div key={m.id} className={`p-4 flex items-center justify-between gap-2 ${cardCls}`}>
+                          <div>
+                            <p className="text-xs font-bold text-slate-500">{m.name}</p>
+                            <p className="text-base font-extrabold mt-1">
+                              {toFaNum(m.price)} <span className="text-[10px] font-normal text-slate-400">{m.unit}</span>
+                            </p>
+                            <span className={`text-[11px] font-extrabold ${m.change >= 0 ? 'text-emerald-500' : 'text-rose-500'}`} dir="ltr">
+                              {m.change >= 0 ? '+' : ''}
+                              {m.change}%
+                            </span>
+                          </div>
+                          <Sparkline data={m.spark} positive={m.change >= 0} />
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {marketSub === 'gold' && (
+                <div className={`p-5 space-y-5 ${cardCls}`}>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { id: 'buy', label: 'خرید طلا' },
+                      { id: 'sell', label: 'فروش طلا' },
+                      { id: 'exchange', label: 'معاوضه کهنه با نو' }
+                    ].map((m) => (
+                      <button key={m.id} onClick={() => setGoldMode(m.id)} className={`px-4 py-2 rounded-xl text-xs font-bold ${goldMode === m.id ? accent.btn : 'bg-slate-100 dark:bg-slate-800'}`}>
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="block text-slate-500 mb-1">وزن طلا (گرم)</label>
+                      <input type="number" step="0.01" value={goldWeight} onChange={(e) => setGoldWeight(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                    </div>
+                    {goldMode !== 'sell' ? (
+                      <>
+                        <div>
+                          <label className="block text-slate-500 mb-1">نوع / عیار</label>
+                          <select value={goldKarat} onChange={(e) => setGoldKarat(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold outline-none">
+                            <option value="18">۱۸ عیار نو</option>
+                            <option value="used">۱۸ عیار دست‌دوم (بی‌اجرت)</option>
+                            <option value="21">۲۱ عیار</option>
+                            <option value="24">۲۴ عیار</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-slate-500 mb-1">سود طلافروش (٪)</label>
+                          <input type="number" value={goldProfit} onChange={(e) => setGoldProfit(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-slate-500 mb-1">اجرت ساخت ({goldWageType === 'percent' ? 'درصد' : 'تومان/گرم'})</label>
+                          <div className="flex gap-1.5">
+                            <input type="number" value={goldWage} onChange={(e) => setGoldWage(e.target.value)} className="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold outline-none" />
+                            <button onClick={() => setGoldWageType((t) => (t === 'percent' ? 'toman' : 'percent'))} className="px-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold">
+                              {goldWageType === 'percent' ? '٪' : 'تومان'}
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-slate-500 mb-1">هزینه سنگ / نگین (تومان)</label>
+                          <input type="number" value={goldStone} onChange={(e) => setGoldStone(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                        </div>
+                        {goldMode === 'exchange' && (
+                          <div>
+                            <label className="block text-slate-500 mb-1">وزن طلای کهنه شما (گرم)</label>
+                            <input type="number" step="0.01" value={oldWeight} onChange={(e) => setOldWeight(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="block text-slate-500 mb-1">عیار خرید طلافروش</label>
+                          <select value={sellKarat} onChange={(e) => setSellKarat(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold outline-none">
+                            <option value="750">۷۵۰ (بدون کسر عیار)</option>
+                            <option value="740">۷۴۰ (عرف بازار)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-slate-500 mb-1">کسر توافقی (٪)</label>
+                          <input type="number" step="0.1" value={sellCutPct} onChange={(e) => setSellCutPct(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* بخش اختصاصی مالیات دلخواه کاربر */}
+                  {goldMode !== 'sell' && (
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-extrabold text-amber-600 dark:text-amber-400">تنظیمات مالیات دلخواه کاربر</span>
+                        <div className="flex gap-1.5">
+                          {['0', '9', '10', '12'].map((p) => (
+                            <button key={p} onClick={() => setGoldTaxPct(p)} className={`px-2.5 py-1 rounded-lg font-bold ${goldTaxPct === p ? 'bg-amber-500 text-white' : 'bg-white/70 dark:bg-slate-800'}`}>
+                              {toFaNum(p)}٪
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select value={goldTaxBasis} onChange={(e) => setGoldTaxBasis(e.target.value)} className="bg-white dark:bg-slate-900 rounded-xl px-3 py-2 font-bold outline-none">
+                          <option value="union">فرمول اتحادیه (فقط روی اجرت + سود)</option>
+                          <option value="total">روی کل مبلغ فاکتور</option>
+                          <option value="fixed">مبلغ ثابت دستی (تومان)</option>
+                        </select>
+                        {goldTaxBasis === 'fixed' ? (
+                          <input type="number" value={goldTaxFixed} onChange={(e) => setGoldTaxFixed(e.target.value)} placeholder="مبلغ مالیات به تومان" className="bg-white dark:bg-slate-900 rounded-xl px-3 py-2 font-bold outline-none" />
+                        ) : (
+                          <input type="number" value={goldTaxPct} onChange={(e) => setGoldTaxPct(e.target.value)} placeholder="درصد مالیات دلخواه" className="bg-white dark:bg-slate-900 rounded-xl px-3 py-2 font-bold outline-none" />
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* نتیجه نهایی طلافروشی */}
+                  <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs text-slate-500">
+                        {goldMode === 'sell' ? 'مبلغ دریافتی فروش طلا' : goldMode === 'exchange' ? 'مابه‌التفاوت معاوضه' : 'مبلغ نهایی خرید طلا'}
+                      </span>
+                      <p className="text-2xl font-extrabold text-emerald-500 mt-1">
+                        {toFaNum(Math.round(goldMode === 'sell' ? goldCalc.sellPrice : goldMode === 'exchange' ? goldCalc.exchangeDiff : goldCalc.total))} تومان
+                      </p>
+                      {goldMode !== 'sell' && (
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          طلای خام: {toFaNum(Math.round(goldCalc.rawGold))} | اجرت: {toFaNum(Math.round(goldCalc.wageVal))} | سود: {toFaNum(Math.round(goldCalc.profitVal))} | مالیات: {toFaNum(Math.round(goldCalc.taxVal))}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => sendToComms(`🧾 فاکتور طلا (${goldWeight} گرم)\nمبلغ نهایی: ${toFaNum(Math.round(goldMode === 'sell' ? goldCalc.sellPrice : goldCalc.total))} تومان`)}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ${accent.btn}`}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      ارسال فاکتور به پیام‌رسان
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {marketSub === 'fx' && (
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <h3 className="font-extrabold text-sm">محاسبه‌گر خرید دلار و ارز (صرافی)</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="block text-slate-500 mb-1">مقدار دلار</label>
+                      <input type="number" value={fxAmount} onChange={(e) => setFxAmount(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 mb-1">اسپرد صرافی (تومان)</label>
+                      <input type="number" value={fxSpread} onChange={(e) => setFxSpread(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 mb-1">کارمزد (٪)</label>
+                      <input type="number" step="0.1" value={fxFeePct} onChange={(e) => setFxFeePct(e.target.value)} className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+                    </div>
+                  </div>
+                  {(() => {
+                    const qty = parseFloat(fxAmount) || 0;
+                    const unit = usdPrice + (parseFloat(fxSpread) || 0);
+                    const total = qty * unit * (1 + (parseFloat(fxFeePct) || 0) / 100);
+                    return (
+                      <div className="p-4 rounded-2xl bg-indigo-500/10 text-center">
+                        <span className="text-xs text-slate-500">مبلغ تمام‌شده خرید دلار</span>
+                        <p className="text-2xl font-extrabold text-indigo-500 mt-1">{toFaNum(Math.round(total))} تومان</p>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {marketSub === 'alerts' && (
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <select value={alertAsset} onChange={(e) => setAlertAsset(e.target.value)} className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold outline-none">
+                      {data.marketItems.map((m) => (
+                        <option key={m.id} value={m.id}>{m.name}</option>
+                      ))}
+                    </select>
+                    <select value={alertCond} onChange={(e) => setAlertCond(e.target.value)} className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold outline-none">
+                      <option value="above">بیشتر از</option>
+                      <option value="below">کمتر از</option>
+                    </select>
+                    <input type="number" value={alertTarget} onChange={(e) => setAlertTarget(e.target.value)} placeholder="قیمت هدف" className="flex-1 min-w-[120px] bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold outline-none" />
+                    <button
+                      onClick={() => {
+                        if (!alertTarget) return;
+                        setData((p) => ({ ...p, priceAlerts: [{ id: 'pa_' + Date.now(), assetId: alertAsset, condition: alertCond, target: Number(alertTarget) }, ...p.priceAlerts] }));
+                        setAlertTarget('');
+                        showToast('هشدار قیمت ثبت شد');
+                      }}
+                      className={`px-4 py-2.5 rounded-xl font-extrabold ${accent.btn}`}
+                    >
+                      + ثبت هشدار
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(data.priceAlerts || []).map((a) => {
+                      const m = marketMap[a.assetId];
+                      return (
+                        <div key={a.id} className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                          <span>
+                            <strong>{m?.name}</strong> {a.condition === 'above' ? 'بالاتر از' : 'پایین‌تر از'} <strong>{toFaNum(a.target)}</strong>
+                          </span>
+                          <button onClick={() => setData((p) => ({ ...p, priceAlerts: p.priceAlerts.filter((x) => x.id !== a.id) }))} className="text-rose-500 p-1">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== ۴. ویجت گوشی ==================== */}
+          {activeTab === 'widget' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <h3 className="font-extrabold text-sm">استودیوی ویجت زنده صفحه گوشی</h3>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  {['2x2', '4x2', '4x4'].map((s) => (
+                    <button key={s} onClick={() => setWidgetSize(s)} className={`px-3 py-1.5 rounded-xl font-bold ${widgetSize === s ? accent.btn : 'bg-slate-100 dark:bg-slate-800'}`}>
+                      سایز {s}
+                    </button>
+                  ))}
+                  {['glass', 'amoled', 'gold'].map((th) => (
+                    <button key={th} onClick={() => setWidgetTheme(th)} className={`px-3 py-1.5 rounded-xl font-bold ${widgetTheme === th ? accent.btn : 'bg-slate-100 dark:bg-slate-800'}`}>
+                      {th === 'glass' ? 'شیشه‌ای' : th === 'amoled' ? 'AMOLED' : 'طلایی'}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button onClick={() => setFloatingWidget((f) => !f)} className={`px-4 py-2.5 rounded-xl text-xs font-extrabold ${accent.soft}`}>
+                    {floatingWidget ? 'بستن ویجت شناور' : 'فعال‌سازی ویجت شناور'}
+                  </button>
+                  <button onClick={() => setStandbyOpen(true)} className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
+                    حالت تمام‌صفحه (Standby)
+                  </button>
+                  <button onClick={downloadAndroidWidgetHtml} className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ${accent.btn}`}>
+                    <Download className="w-3.5 h-3.5" />
+                    دانلود ویجت اندروید
+                  </button>
+                  <button
+                    onClick={() => {
+                      copyTextSafe('// Scriptable iOS Widget - Hamrah Pro\nlet w = new ListWidget(); w.addText("دلار: ' + toFaNum(usdPrice) + '"); Script.setWidget(w); Script.complete();');
+                      showToast('کد ویجت آیفون (Scriptable) کپی شد');
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    کپی کد آیفون (Scriptable)
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+                <div
+                  className={`w-full max-w-xs p-4 rounded-3xl transition-all ${
+                    widgetTheme === 'amoled'
+                      ? 'bg-black text-white border border-zinc-800'
+                      : widgetTheme === 'gold'
+                        ? 'bg-gradient-to-br from-amber-500 to-amber-700 text-white'
+                        : 'bg-white/15 backdrop-blur-xl text-white border border-white/20'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] opacity-85 mb-3">
+                    <span>● همراه پرو ({widgetSize})</span>
+                    <span dir="ltr">{lastUpdated}</span>
+                  </div>
+                  <div className="space-y-2">
+                    {data.marketItems.slice(0, widgetSize === '2x2' ? 2 : widgetSize === '4x2' ? 4 : 6).map((m) => (
+                      <div key={m.id} className="flex items-center justify-between text-xs font-bold">
+                        <span>{m.name}</span>
+                        <span>{toFaNum(m.price)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== ۵. مالی، پرتفوی و دنگ‌شمار ==================== */}
+          {activeTab === 'finance' && (
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                {[
+                  { id: 'tx', label: 'درآمد و هزینه' },
+                  { id: 'portfolio', label: 'پرتفوی زنده' },
+                  { id: 'split', label: 'دنگ‌شمار گروهی' }
+                ].map((t) => (
+                  <button key={t.id} onClick={() => setFinanceSub(t.id)} className={`px-4 py-2 rounded-2xl text-xs font-extrabold ${financeSub === t.id ? accent.btn : cardCls}`}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {financeSub === 'tx' && (
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                    <input value={txTitle} onChange={(e) => setTxTitle(e.target.value)} placeholder="شرح تراکنش" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 outline-none" />
+                    <input type="number" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} placeholder="مبلغ (تومان)" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 outline-none" />
+                    <select value={txType} onChange={(e) => setTxType(e.target.value)} className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 outline-none">
+                      <option value="expense">هزینه</option>
+                      <option value="income">درآمد</option>
+                    </select>
+                    <button
+                      onClick={() => {
+                        if (!txTitle || !txAmount) return;
+                        setData((p) => ({
+                          ...p,
+                          transactions: [{ id: 'tx_' + Date.now(), title: txTitle, amount: Number(txAmount), type: txType, category: txCat, date: 'امروز' }, ...p.transactions]
+                        }));
+                        setTxTitle('');
+                        setTxAmount('');
+                        showToast('تراکنش ثبت شد');
+                      }}
+                      className={`rounded-xl font-extrabold py-2.5 ${accent.btn}`}
+                    >
+                      + ثبت تراکنش
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(data.transactions || []).map((t) => (
+                      <div key={t.id} className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                        <div>
+                          <p className="font-bold">{t.title}</p>
+                          <span className="text-[10px] text-slate-400">{t.date}</span>
+                        </div>
+                        <span className={`font-extrabold ${t.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                          {t.type === 'income' ? '+' : '-'} {maskMoney(t.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {financeSub === 'portfolio' && (
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <select value={pfAsset} onChange={(e) => setPfAsset(e.target.value)} className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold">
+                      {data.marketItems.map((m) => (
+                        <option key={m.id} value={m.id}>{m.name}</option>
+                      ))}
+                    </select>
+                    <input type="number" step="0.01" value={pfAmount} onChange={(e) => setPfAmount(e.target.value)} placeholder="مقدار دارایی" className="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5 font-bold" />
+                    <button
+                      onClick={() => {
+                        if (!pfAmount) return;
+                        setData((p) => ({ ...p, portfolio: [...p.portfolio, { id: 'pf_' + Date.now(), assetId: pfAsset, amount: Number(pfAmount) }] }));
+                        setPfAmount('');
+                        showToast('دارایی اضافه شد');
+                      }}
+                      className={`px-4 py-2.5 rounded-xl font-extrabold ${accent.btn}`}
+                    >
+                      + افزودن
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(data.portfolio || []).map((pf) => {
+                      const m = marketMap[pf.assetId];
+                      const val = m ? (m.unit === 'دلار' ? m.price * usdPrice : m.price) * pf.amount : 0;
+                      return (
+                        <div key={pf.id} className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                          <span><strong>{m?.name}</strong> × {toFaNum(pf.amount)}</span>
+                          <span className="font-extrabold text-indigo-500">{maskMoney(val)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {financeSub === 'split' && (
+                <div className={`p-5 space-y-4 ${cardCls}`}>
+                  <h3 className="font-extrabold text-sm">دنگ‌شمار هوشمند — {(data.splitGroups || [])[0]?.name}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                    <input value={splitTitle} onChange={(e) => setSplitTitle(e.target.value)} placeholder="عنوان هزینه" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5" />
+                    <input type="number" value={splitAmount} onChange={(e) => setSplitAmount(e.target.value)} placeholder="مبلغ (تومان)" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5" />
+                    <select value={splitPayer} onChange={(e) => setSplitPayer(e.target.value)} className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2.5">
+                      {((data.splitGroups || [])[0]?.members || []).map((m) => (
+                        <option key={m} value={m}>پرداخت‌کننده: {m}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => {
+                        if (!splitTitle || !splitAmount) return;
+                        setData((p) => {
+                          const g = [...p.splitGroups];
+                          g[0] = { ...g[0], expenses: [...g[0].expenses, { id: 'se_' + Date.now(), title: splitTitle, amount: Number(splitAmount), paidBy: splitPayer }] };
+                          return { ...p, splitGroups: g };
+                        });
+                        setSplitTitle('');
+                        setSplitAmount('');
+                        showToast('هزینه گروهی ثبت شد');
+                      }}
+                      className={`rounded-xl font-extrabold py-2.5 ${accent.btn}`}
+                    >
+                      + ثبت دنگ
+                    </button>
+                  </div>
+                  {(() => {
+                    const g = (data.splitGroups || [])[0];
+                    if (!g) return null;
+                    const total = g.expenses.reduce((s, e) => s + e.amount, 0);
+                    const share = total / g.members.length;
+                    return (
+                      <div className="p-4 rounded-2xl bg-emerald-500/10 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <span>جمع کل: <strong>{toFaNum(total)} تومان</strong> • سهم هر نفر: <strong>{toFaNum(Math.round(share))} تومان</strong></span>
+                        <button onClick={() => sendToComms(`🧾 گزارش دنگ ${g.name}\nجمع کل: ${toFaNum(total)} تومان\nسهم هر نفر: ${toFaNum(Math.round(share))} تومان`)} className={`px-3 py-1.5 rounded-xl font-bold ${accent.btn}`}>
+                          ارسال به پیام‌رسان
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== ۶. چک‌یار و پیامک بانکی ==================== */}
+          {activeTab === 'checks' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <h3 className="font-extrabold text-sm">چک‌یار صیادی</h3>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <input value={checkTitle} onChange={(e) => setCheckTitle(e.target.value)} placeholder="بابت..." className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <input type="number" value={checkAmount} onChange={(e) => setCheckAmount(e.target.value)} placeholder="مبلغ (تومان)" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <input value={checkDue} onChange={(e) => setCheckDue(e.target.value)} placeholder="سررسید" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <button
+                    onClick={() => {
+                      if (!checkTitle || !checkAmount) return;
+                      const sid = checkSayadi || String(Math.floor(4000000000000000 + Math.random() * 900000000000000));
+                      setData((p) => ({
+                        ...p,
+                        checks: [{ id: 'ch_' + Date.now(), sayadiId: sid, title: checkTitle, amount: Number(checkAmount), type: checkType, dueDate: checkDue, status: 'pending', bank: 'ملت' }, ...p.checks]
+                      }));
+                      setCheckTitle('');
+                      setCheckAmount('');
+                      showToast('چک صیادی ثبت شد');
+                    }}
+                    className={`rounded-xl font-extrabold py-2 ${accent.btn}`}
+                  >
+                    + ثبت چک
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(data.checks || []).map((c) => (
+                    <div key={c.id} className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                      <div>
+                        <p className="font-bold">{c.title} — {maskMoney(c.amount)}</p>
+                        <span className="text-[10px] text-slate-400">صیاد: {c.sayadiId} • سررسید: {c.dueDate}</span>
+                      </div>
+                      {c.status === 'pending' ? (
+                        <button
+                          onClick={() => {
+                            setData((p) => ({
+                              ...p,
+                              checks: p.checks.map((x) => (x.id === c.id ? { ...x, status: 'passed' } : x)),
+                              transactions: [{ id: 'chtx_' + Date.now(), title: `پاس شدن چک ${c.title}`, amount: c.amount, type: c.type === 'receivable' ? 'income' : 'expense', category: 'چک', date: 'امروز' }, ...p.transactions]
+                            }));
+                            showToast('چک پاس شد و در مالی ثبت گردید');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-500 font-bold"
+                        >
+                          پاس شد
+                        </button>
+                      ) : (
+                        <span className="text-emerald-500 font-bold">پاس‌شده</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <h3 className="font-extrabold text-sm">خواندن هوشمند پیامک بانکی (۱۰۰٪ آفلاین)</h3>
+                <textarea
+                  rows={3}
+                  value={smsText}
+                  onChange={(e) => setSmsText(e.target.value)}
+                  placeholder="متن پیامک بانک را اینجا Paste کنید..."
+                  className="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 text-xs outline-none resize-none"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => parseBankSms(smsText)} className={`px-4 py-2 rounded-xl text-xs font-extrabold ${accent.btn}`}>
+                    تحلیل و ثبت در مالی
+                  </button>
+                  <button onClick={() => setSmsText('بلوبانک: برداشت 1,250,000 تومان از کارت 4821 مانده 27,150,000 تومان')} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+                    نمونه بلوبانک
+                  </button>
+                  <button onClick={() => setSmsText('بانک ملت: واریز 45,000,000 ریال به حساب شما')} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+                    نمونه ملت (ریال)
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== ۷. اقساط و یادآوری ==================== */}
+          {activeTab === 'installments' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <h3 className="font-extrabold text-sm">مدیریت وام‌ها و اقساط</h3>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <input value={loanTitle} onChange={(e) => setLoanTitle(e.target.value)} placeholder="نام وام" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <input type="number" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} placeholder="مبلغ قسط" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <button
+                    onClick={() => {
+                      if (!loanTitle || !loanAmount) return;
+                      setData((p) => ({ ...p, installments: [{ id: 'in_' + Date.now(), title: loanTitle, amount: Number(loanAmount), totalCount: Number(loanTotal) || 12, paidCount: 0, nextDue: '۱۴۰۵/۱۱/۰۱' }, ...p.installments] }));
+                      setLoanTitle('');
+                      setLoanAmount('');
+                      showToast('وام جدید ثبت شد');
+                    }}
+                    className={`rounded-xl font-extrabold ${accent.btn}`}
+                  >
+                    + ثبت وام
+                  </button>
+                </div>
+                <div className="space-y-2.5">
+                  {(data.installments || []).map((ln) => (
+                    <div key={ln.id} className="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                      <div>
+                        <p className="font-bold">{ln.title} ({toFaNum(ln.paidCount)} از {toFaNum(ln.totalCount)})</p>
+                        <span className="text-[11px] text-slate-400">مبلغ قسط: {maskMoney(ln.amount)}</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          if (ln.paidCount >= ln.totalCount) return;
+                          setData((p) => ({
+                            ...p,
+                            installments: p.installments.map((x) => (x.id === ln.id ? { ...x, paidCount: x.paidCount + 1 } : x)),
+                            transactions: [{ id: 'lntx_' + Date.now(), title: `پرداخت قسط ${ln.title}`, amount: ln.amount, type: 'expense', category: 'اقساط', date: 'امروز' }, ...p.transactions]
+                          }));
+                          showToast('قسط پرداخت و در مالی ثبت شد');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-500 font-bold"
+                      >
+                        پرداخت قسط
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-sm">یادآورهای هوشمند</h3>
+                  <button onClick={playBeep} className="text-xs font-bold text-indigo-500">تست صدای زنگ</button>
+                </div>
+                <div className="flex gap-2 text-xs">
+                  <input value={remTitle} onChange={(e) => setRemTitle(e.target.value)} placeholder="عنوان یادآور..." className="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <button
+                    onClick={() => {
+                      if (!remTitle) return;
+                      setData((p) => ({ ...p, reminders: [{ id: 'rm_' + Date.now(), title: remTitle, date: remDate, time: '۱۰:۰۰', repeat: 'ماهانه', done: false }, ...p.reminders] }));
+                      setRemTitle('');
+                      showToast('یادآور ثبت شد');
+                    }}
+                    className={`px-4 rounded-xl font-extrabold ${accent.btn}`}
+                  >
+                    + ثبت
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(data.reminders || []).map((r) => (
+                    <div key={r.id} className="p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                      <span className={r.done ? 'line-through opacity-50' : 'font-bold'}>{r.title} ({r.date})</span>
+                      <button onClick={() => setData((p) => ({ ...p, reminders: p.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)) }))} className="text-emerald-500 font-bold">
+                        {r.done ? 'انجام شد' : 'تکمیل'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== ۸. فاکتورساز رسمی ==================== */}
+          {activeTab === 'invoice' && (
+            <div className={`p-5 space-y-4 ${cardCls}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm">فاکتورساز رسمی و رسید دیجیتال</h3>
+                <button onClick={() => window.print()} className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center gap-1.5">
+                  <Printer className="w-3.5 h-3.5" />
+                  چاپ / PDF
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <input value={invCustomer} onChange={(e) => setInvCustomer(e.target.value)} placeholder="نام مشتری" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold" />
+                <input type="number" value={invTaxPct} onChange={(e) => setInvTaxPct(e.target.value)} placeholder="درصد مالیات" className="bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 font-bold" />
+              </div>
+              {invItems.map((it, idx) => (
+                <div key={idx} className="grid grid-cols-12 gap-2 text-xs">
+                  <input
+                    value={it.title}
+                    onChange={(e) => setInvItems((arr) => arr.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))}
+                    className="col-span-6 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2"
+                  />
+                  <input
+                    type="number"
+                    value={it.qty}
+                    onChange={(e) => setInvItems((arr) => arr.map((x, i) => (i === idx ? { ...x, qty: Number(e.target.value) } : x)))}
+                    className="col-span-2 bg-slate-100 dark:bg-slate-800 rounded-xl px-2 py-2 text-center"
+                  />
+                  <input
+                    type="number"
+                    value={it.price}
+                    onChange={(e) => setInvItems((arr) => arr.map((x, i) => (i === idx ? { ...x, price: Number(e.target.value) } : x)))}
+                    className="col-span-4 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+              ))}
+              <button onClick={() => setInvItems((a) => [...a, { title: 'آیتم جدید', qty: 1, price: 0 }])} className="text-xs font-bold text-indigo-500">
+                + افزودن ردیف
+              </button>
+              {(() => {
+                const sub = invItems.reduce((s, x) => s + x.qty * x.price, 0);
+                const total = Math.round(sub * (1 + (parseFloat(invTaxPct) || 0) / 100));
+                return (
+                  <div className="p-4 rounded-2xl bg-indigo-500/10 space-y-1.5 text-xs">
+                    <p className="text-lg font-extrabold text-indigo-500">جمع کل: {toFaNum(total)} تومان</p>
+                    <p className="text-slate-500">به حروف: {numberToPersianWords(total)} تومان</p>
+                    <button onClick={() => sendToComms(`🧾 فاکتور رسمی برای ${invCustomer}\nمبلغ کل: ${toFaNum(total)} تومان (${numberToPersianWords(total)} تومان)`)} className={`mt-2 px-4 py-2 rounded-xl font-extrabold ${accent.btn}`}>
+                      ارسال فاکتور به پیام‌رسان
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* ==================== ۹. مرکز ارتباطات (۶ پلتفرم) ==================== */}
+          {activeTab === 'comms' && (
+            <div className={`p-5 space-y-4 ${cardCls}`}>
+              <h3 className="font-extrabold text-sm">مرکز ارتباطات و پیام‌رسان‌ها</h3>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
+                {[
+                  { id: 'whatsapp', label: 'واتساپ', url: 'https://web.whatsapp.com' },
+                  { id: 'telegram', label: 'تلگرام', url: 'https://web.telegram.org' },
+                  { id: 'rubika', label: 'روبیکا', url: 'https://web.rubika.ir' },
+                  { id: 'eitaa', label: 'ایتا', url: 'https://web.eitaa.com' },
+                  { id: 'bale', label: 'بله', url: 'https://web.bale.ai' },
+                  { id: 'email', label: 'ایمیل', url: 'https://mail.google.com' }
+                ].map((p) => (
+                  <button key={p.id} onClick={() => setCommPlatform(p.id)} className={`py-2.5 rounded-xl font-bold ${commPlatform === p.id ? accent.btn : 'bg-slate-100 dark:bg-slate-800'}`}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <input value={commTarget} onChange={(e) => setCommTarget(e.target.value)} dir="ltr" placeholder="شماره موبایل، آیدی یا ایمیل" className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-left outline-none" />
+              <textarea rows={4} value={commMsg} onChange={(e) => setCommMsg(e.target.value)} placeholder="متن پیام..." className="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 text-xs outline-none resize-none" />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => {
+                    const clean = commTarget.replace(/^@+/, '');
+                    if (commPlatform === 'whatsapp') window.open(`https://wa.me/${commTarget.replace(/^0/, '98')}?text=${encodeURIComponent(commMsg)}`, '_blank');
+                    else if (commPlatform === 'email') window.location.href = `mailto:${commTarget}?body=${encodeURIComponent(commMsg)}`;
+                    else {
+                      copyTextSafe(commMsg);
+                      const base = { telegram: 'https://t.me/', rubika: 'https://rubika.ir/', eitaa: 'https://eitaa.com/', bale: 'https://ble.ir/' }[commPlatform];
+                      window.open(`${base}${clean}`, '_blank');
+                      showToast('متن کپی شد و پیام‌رسان باز گردید');
+                    }
+                  }}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ${accent.btn}`}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  ارسال مستقیم
+                </button>
+                {(data.templates || []).map((tpl) => (
+                  <button key={tpl.id} onClick={() => setCommMsg(tpl.body)} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+                    قالب: {tpl.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== ۱۰. بهره‌وری، ابزارها و امنیت ==================== */}
+          {activeTab === 'productivity' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* کارها */}
+              <div className={`p-5 space-y-3 ${cardCls}`}>
+                <h3 className="font-extrabold text-sm">مدیریت کارها</h3>
+                <div className="flex gap-2 text-xs">
+                  <input value={taskInput} onChange={(e) => setTaskInput(e.target.value)} placeholder="کار جدید..." className="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2" />
+                  <button
+                    onClick={() => {
+                      if (!taskInput.trim()) return;
+                      setData((p) => ({ ...p, tasks: [{ id: 't_' + Date.now(), title: taskInput.trim(), category: 'شخصی', priority: 'متوسط', done: false }, ...p.tasks] }));
+                      setTaskInput('');
+                    }}
+                    className={`px-4 rounded-xl font-extrabold ${accent.btn}`}
+                  >
+                    + ثبت
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(data.tasks || []).map((t) => (
+                    <div key={t.id} className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                      <button onClick={() => setData((p) => ({ ...p, tasks: p.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) }))} className={`flex items-center gap-2 ${t.done ? 'line-through opacity-50' : 'font-bold'}`}>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        {t.title}
+                      </button>
+                      <button onClick={() => setData((p) => ({ ...p, tasks: p.tasks.filter((x) => x.id !== t.id) }))} className="text-rose-500">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* پومودورو + قفل PIN + پشتیبان JSON */}
+              <div className={`p-5 space-y-4 ${cardCls}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-sm">تایمر پومودورو</h3>
+                  <span className="text-xl font-extrabold tabular-nums" dir="ltr">
+                    {String(Math.floor(pomoSec / 60)).padStart(2, '0')}:{String(pomoSec % 60).padStart(2, '0')}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => setPomoRun((r) => !r)} className={`flex-1 py-2.5 rounded-xl text-xs font-extrabold ${accent.btn}`}>
+                    {pomoRun ? 'توقف' : 'شروع تمرکز'}
+                  </button>
+                  <button onClick={() => { setPomoRun(false); setPomoSec(25 * 60); }} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                    ریست
+                  </button>
+                </div>
+
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                  <h4 className="font-extrabold">قفل امنیتی ۴ رقمی (PIN) و پشتیبان‌گیری</h4>
+                  <div className="flex gap-2">
+                    <input maxLength={4} value={newPin} onChange={(e) => setNewPin(e.target.value)} placeholder="رمز ۴ رقمی" dir="ltr" className="w-28 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2 text-center font-bold" />
+                    <button
+                      onClick={() => {
+                        if (newPin.length !== 4) return showToast('رمز باید ۴ رقم باشد', 'error');
+                        setData((p) => ({ ...p, security: { pinEnabled: true, pinCode: newPin } }));
+                        setNewPin('');
+                        showToast('قفل PIN فعال شد');
+                      }}
+                      className={`px-3 py-2 rounded-xl font-bold ${accent.soft}`}
+                    >
+                      فعال‌سازی قفل
+                    </button>
+                    <button onClick={() => downloadFile('hamrah-v12-backup.json', JSON.stringify(data, null, 2))} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+                      دانلود پشتیبان JSON
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* ==================== نوار ناوبری بومی پایین موبایل + دکمه بیشتر ==================== */}
+      <nav className={`md:hidden fixed bottom-0 inset-x-0 z-30 backdrop-blur-xl border-t px-2 py-1.5 flex items-center justify-around ${data.theme === 'dark' ? (prefs.amoled ? 'bg-black/95 border-zinc-800' : 'bg-slate-900/95 border-slate-800') : 'bg-white/95 border-slate-200'}`}>
+        {[
+          { id: 'dashboard', label: 'خانه', icon: Home },
+          { id: 'market', label: 'بازار و طلا', icon: TrendingUp },
+          { id: 'finance', label: 'مالی', icon: Wallet },
+          { id: 'mobile', label: 'اپ موبایل', icon: Smartphone }
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => {
+                hapticTap();
+                setActiveTab(item.id);
+              }}
+              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[10px] font-extrabold min-h-[44px] justify-center transition-all ${active ? accent.soft : 'text-slate-500'}`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          onClick={() => {
+            hapticTap();
+            setMoreSheetOpen(true);
+          }}
+          className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[10px] font-extrabold text-slate-500 min-h-[44px] justify-center"
+        >
+          <LayoutGrid className="w-5 h-5" />
+          <span>بیشتر</span>
+        </button>
+      </nav>
+
+      {/* ==================== منوی کشویی پایین موبایل (Bottom Sheet Drawer) ==================== */}
+      {moreSheetOpen && (
+        <div onClick={() => setMoreSheetOpen(false)} className="md:hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end">
+          <div onClick={(e) => e.stopPropagation()} className={`w-full rounded-t-[32px] p-5 pb-8 space-y-4 shadow-2xl ${data.theme === 'dark' ? (prefs.amoled ? 'bg-zinc-950 border-t border-zinc-800' : 'bg-slate-900 border-t border-slate-800') : 'bg-white'}`}>
+            <div className="w-12 h-1.5 mx-auto rounded-full bg-slate-300 dark:bg-slate-700" />
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-sm">همه امکانات همراه هوشمند</h3>
+              <button onClick={() => setMoreSheetOpen(false)} className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      hapticTap();
+                      setActiveTab(item.id);
+                      setMoreSheetOpen(false);
+                    }}
+                    className={`p-3 rounded-2xl flex flex-col items-center gap-1.5 text-[11px] font-bold ${activeTab === item.id ? accent.btn : 'bg-slate-100 dark:bg-slate-800/80'}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="truncate w-full text-center">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== پنجره سریع «قیمت زنده» ==================== */}
+      {liveModalOpen && (
+        <div onClick={() => setLiveModalOpen(false)} className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl ${cardCls}`}>
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-extrabold text-sm">پنجره سریع قیمت زنده بازار</h3>
+                <p className="text-[11px] text-slate-500">
+                  آخرین ساعت: <strong dir="ltr">{lastUpdated}</strong> {data.autoRefreshSec > 0 && `• بروزرسانی بعدی: ${toFaNum(countdownSec)} ثانیه`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => syncLivePrices(false)} className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5">
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  دریافت قیمت زنده الان
+                </button>
+                <button onClick={() => setLiveModalOpen(false)} className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1">
+                {[0, 10, 30, 60].map((sec) => (
+                  <button key={sec} onClick={() => setData((p) => ({ ...p, autoRefreshSec: sec }))} className={`px-2.5 py-1 rounded-lg font-bold ${data.autoRefreshSec === sec ? accent.btn : 'bg-white dark:bg-slate-800'}`}>
+                    {sec === 0 ? 'دستی' : `${toFaNum(sec)} ثانیه`}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input type="number" dir="ltr" value={quickUsdInput} onChange={(e) => setQuickUsdInput(e.target.value)} placeholder={`دلار (${usdPrice})`} className="w-32 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-1.5 font-bold outline-none" />
+                <button onClick={calibrateMarketByUsd} className={`px-3 py-1.5 rounded-xl font-extrabold ${accent.soft}`}>
+                  همگام با دلار
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {data.marketItems.map((m) => {
+                const fl = priceFlash[m.id];
+                const isPinned = (data.pinnedLiveIds || []).includes(m.id);
+                return (
+                  <div
+                    key={m.id}
+                    className={`p-3 rounded-2xl border flex items-center justify-between transition-colors ${
+                      fl === 'up' ? 'bg-emerald-500/20 border-emerald-500' : fl === 'down' ? 'bg-rose-500/20 border-rose-500' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => togglePinLiveItem(m.id)} className={isPinned ? 'text-amber-500' : 'text-slate-400'}>
+                          <Star className={`w-3.5 h-3.5 ${isPinned ? 'fill-amber-500' : ''}`} />
+                        </button>
+                        <span className="text-xs font-bold">{m.name}</span>
+                      </div>
+                      <p className="text-sm font-extrabold mt-1">{toFaNum(m.price)} <span className="text-[10px] font-normal text-slate-400">{m.unit}</span></p>
+                    </div>
+                    <Sparkline data={m.spark} positive={m.change >= 0} />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+              <button onClick={() => { copyTextSafe(buildLiveBoardText()); showToast('لیست قیمت کپی شد'); }} className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                کپی لیست قیمت
+              </button>
+              <button onClick={() => { setLiveModalOpen(false); sendToComms(buildLiveBoardText()); }} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${accent.btn}`}>
+                ارسال به پیام‌رسان
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ویجت شناور */}
+      {floatingWidget && (
+        <div className="fixed bottom-20 md:bottom-6 left-4 z-40 w-56 p-3.5 rounded-2xl bg-slate-900/95 text-white border border-slate-700 shadow-2xl text-xs space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="font-extrabold text-emerald-400">● قیمت زنده</span>
+            <button onClick={() => setFloatingWidget(false)}><X className="w-3.5 h-3.5" /></button>
+          </div>
+          <div className="flex justify-between"><span>دلار آزاد</span><strong>{toFaNum(usdPrice)}</strong></div>
+          <div className="flex justify-between"><span>طلای ۱۸</span><strong>{toFaNum(gold18Price)}</strong></div>
+        </div>
+      )}
+
+      {/* حالت تمام‌صفحه Standby */}
+      {standbyOpen && (
+        <div onClick={() => setStandbyOpen(false)} className="fixed inset-0 z-50 bg-black text-white flex flex-col items-center justify-center p-8 text-center space-y-6">
+          <p className="text-6xl font-extrabold tabular-nums" dir="ltr">{liveTime}</p>
+          <p className="text-sm text-zinc-400">{liveDate}</p>
+          <div className="grid grid-cols-2 gap-4 max-w-md w-full">
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
+              <span className="text-xs text-zinc-400">دلار آزاد</span>
+              <p className="text-2xl font-extrabold text-emerald-400 mt-1">{toFaNum(usdPrice)}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
+              <span className="text-xs text-zinc-400">طلای ۱۸ عیار</span>
+              <p className="text-2xl font-extrabold text-amber-400 mt-1">{toFaNum(gold18Price)}</p>
+            </div>
+          </div>
+          <span className="text-xs text-zinc-500">برای خروج صفحه را لمس کنید</span>
+        </div>
+      )}
+
+      {/* پنجره اعلان‌ها */}
+      {notifOpen && (
+        <div className={`fixed top-16 left-4 z-40 w-72 p-4 shadow-2xl space-y-2 ${cardCls}`}>
+          <div className="flex items-center justify-between">
+            <span className="font-extrabold text-xs">اعلان‌های هوشمند</span>
+            <button onClick={() => setNotifOpen(false)}><X className="w-3.5 h-3.5" /></button>
+          </div>
+          {smartNotifications.map((n) => (
+            <button key={n.id} onClick={() => { setActiveTab(n.tab); setNotifOpen(false); }} className="w-full text-right p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/60 text-xs hover:bg-indigo-500/15">
+              {n.text}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* دکمه شناور دستیار هوشمند */}
+      <button
+        onClick={() => setAssistantOpen((o) => !o)}
+        className={`fixed bottom-20 md:bottom-6 right-4 z-30 w-12 h-12 rounded-2xl bg-gradient-to-tr ${accent.gradient} text-white shadow-xl flex items-center justify-center`}
+      >
+        <Bot className="w-6 h-6" />
+      </button>
+
+      {assistantOpen && (
+        <div className={`fixed bottom-36 md:bottom-20 right-4 z-40 w-80 max-w-[90vw] p-4 shadow-2xl space-y-3 ${cardCls}`}>
+          <div className="flex items-center justify-between">
+            <span className="font-extrabold text-xs">دستیار هوشمند تحلیل‌گر</span>
+            <button onClick={() => setAssistantOpen(false)}><X className="w-4 h-4" /></button>
+          </div>
+          <div className="max-h-48 overflow-y-auto space-y-2 text-xs">
+            {assistantMessages.map((m, i) => (
+              <div key={i} className={`p-2.5 rounded-2xl ${m.role === 'bot' ? 'bg-slate-100 dark:bg-slate-800' : accent.btn}`}>
+                {m.text}
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => setAssistantMessages((a) => [...a, { role: 'bot', text: `تراز مالی شما ${maskMoney(financeStats.balance)} و ارزش پرتفوی زنده ${maskMoney(financeStats.portfolioVal)} است.` }])}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold"
+            >
+              گزارش مالی
+            </button>
+            <button
+              onClick={() => setAssistantMessages((a) => [...a, { role: 'bot', text: `دلار آزاد: ${toFaNum(usdPrice)} تومان | طلای ۱۸: ${toFaNum(gold18Price)} تومان.` }])}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold"
+            >
+              خلاصه بازار
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* پالت فرمان سریع Ctrl+K */}
+      {cmdOpen && (
+        <div onClick={() => setCmdOpen(false)} className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-start justify-center pt-20 p-4">
+          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-md p-4 space-y-3 shadow-2xl ${cardCls}`}>
+            <input autoFocus value={cmdQuery} onChange={(e) => setCmdQuery(e.target.value)} placeholder="جستجوی سریع بخش‌ها..." className="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
+            <div className="space-y-1 max-h-60 overflow-y-auto">
+              {NAV_ITEMS.filter((n) => n.label.includes(cmdQuery)).map((n) => (
+                <button key={n.id} onClick={() => { setActiveTab(n.id); setCmdOpen(false); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-indigo-500/15 text-xs font-bold">
+                  {n.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl shadow-xl text-xs font-extrabold ${toast.type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'}`}>
+          {toast.msg}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <HamrahApp />
+    </ErrorBoundary>
+  );
+}

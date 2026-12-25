@@ -1,0 +1,6 @@
+{
+  "name": "همراه هوشمند",
+  "description": "داشبورد هوشمند فارسی برای قیمت زنده ارز و طلا، ماشین‌حساب طلافروشی، مدیریت مالی، چک‌یار، اقساط، فاکتورساز رسمی و ابزارهای بهره‌وری",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
